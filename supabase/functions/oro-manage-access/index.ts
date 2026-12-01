@@ -53,11 +53,11 @@ Deno.serve(async (request: Request) => {
     }
     let email: string;
     let employeeId: string | null = null;
-    let userMetadata: Record<string, string> = { oro_role: String(role) };
     if (role === "admin_hours") {
-      if (typeof input.email !== "string" || input.email.length > 254 ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return reply(400, "Escribe el correo del administrador.");
-      email = input.email.trim().toLowerCase();
+      email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return reply(400, "Escribe el correo del administrador.");
+      }
     } else if (role === "employee_hours") {
       if (typeof input.employee_id !== "string") return reply(400, "Selecciona un perfil de empleado.");
       const snapshot = await userClient.rpc("oro_owner_state");
@@ -66,22 +66,44 @@ Deno.serve(async (request: Request) => {
       if (!person?.active || !/^[0-9]+$/.test(String(person.code))) return reply(400, "El perfil debe estar activo y tener un código numérico.");
       employeeId = person.id;
       email = `oro-empleado-${person.code}@staff.hoteloro.invalid`;
-      userMetadata = { oro_role: "employee_hours" };
     } else return reply(400, "Selecciona un tipo de acceso válido.");
 
-    const created = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: userMetadata });
+    const created = await service.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { oro_role: role },
+    });
     const userId = created.data.user?.id;
-    if (created.error || !userId) return reply(409, "No se pudo crear el acceso. Comprueba si ya existe y vuelve a intentarlo.");
+    if (created.error || !userId) {
+      if (["email_exists", "user_already_exists"].includes(created.error?.code ?? "")) {
+        return reply(409, role === "employee_hours"
+          ? "Ya hay un acceso con este código de empleado. Búscalo en Cuentas del equipo."
+          : "Este correo ya está registrado. Usa otro correo o revisa las cuentas existentes.");
+      }
+      console.error("Account creation failed", { code: created.error?.code, status: created.error?.status });
+      if (created.error && created.error.status && created.error.status < 500) {
+        return reply(400, "No se pudo crear el usuario. Revisa el correo o el código y prueba con otra contraseña.");
+      }
+      return reply(503, "El servicio de acceso no respondió. Inténtalo de nuevo en unos minutos.");
+    }
     const registered = await service.rpc("oro_service_register_account", {
       p_owner_id: ownerId, p_user_id: userId, p_role: role, p_employee_id: employeeId,
     });
-    if (registered.error || registered.data !== true) {
-      await service.auth.admin.deleteUser(userId);
-      return reply(409, role === "employee_hours"
-        ? "Ese empleado ya tiene una cuenta o su perfil cambió. Actualiza la página."
-        : "No se pudo guardar el permiso de administrador. Actualiza la página.");
+    if (!registered.error && registered.data === true) return reply(200);
+    if (registered.error) {
+      console.error("Account role assignment failed", { code: registered.error.code });
+      // A missing response can also mean the permission was saved and the response was lost.
+      const current = await service.rpc("oro_service_account_role", { p_owner_id: ownerId, p_user_id: userId });
+      if (current.data === role) return reply(200);
+      if (current.error) return reply(503, "No se pudo confirmar la creación. Revisa Cuentas del equipo antes de reintentar.");
     }
-    return reply(200);
+    const cleanup = await service.auth.admin.deleteUser(userId);
+    if (cleanup.error) {
+      console.error("Incomplete account cleanup failed", { code: cleanup.error.code });
+      return reply(503, "No se pudo completar el acceso. Revisa Cuentas del equipo antes de reintentar.");
+    }
+    if (registered.error) return reply(503, "El sistema no pudo guardar el permiso. Inténtalo de nuevo en unos minutos.");
+    return reply(409, role === "employee_hours"
+      ? "El perfil cambió o ya tiene un acceso asignado. Revisa Cuentas del equipo."
+      : "No se pudo asignar el permiso de administrador.");
   }
 
   if (action === "reset" || action === "revoke") {

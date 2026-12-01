@@ -1181,6 +1181,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     ["ajuste","adjust"], ["adjustment","adjust"]
   ]);
   const inactive = value => ["inactive", "inactivo", "inactiva", "archivado", "archivada"].includes(normalized(value));
+  const isPlanningTitle = value => /^(planificacion|planificacion (de )?(turnos|horarios)|horarios? (previstos?|programados?|planificados?)|turnos? (previstos?|programados?|planificados?)|planned (schedule|shifts|hours))\b/.test(normalized(value));
 
   function header(rows, needed, optional = []) {
     for (let row = 0; row < Math.min(rows.length, 12); row += 1) {
@@ -1284,6 +1285,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         });
       } else if (hours) {
         if (/imprimir|print|grupos|groups|missing hours|adjusted/i.test(name)) continue;
+        if (isPlanningTitle(name) || rows.slice(0, hours.row).some(row => row.some(isPlanningTitle))) {
+          data.issues.push(`${name}: la hoja contiene turnos planificados. Para importar, usa registros de horas trabajadas.`);
+          continue;
+        }
         const dailyName = /employee name or code|empleado/i.test(normalized(rows[hours.row][hours.fields.worker]));
         const first = hours.fields.start;
         const suppliedDays = Array.from({ length: 7 }, (_, offset) => dates.date(rows[hours.row - 1]?.[first + offset * 3]));
@@ -1332,7 +1337,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         });
       }
     }
-    O.requireCondition(data.sections, "No se reconoció ninguna hoja. Usa el Excel de Hotel ORO o descarga la plantilla de inventario.");
+    O.requireCondition(data.sections, data.issues[0] || "No se reconoció ninguna hoja. Usa el Excel de Hotel ORO o descarga la plantilla de inventario.");
     return data;
   }
 
@@ -1470,7 +1475,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const people = [
       ["EMP-001", "Camila Rivera", "Almacén", "Hotel ORO", "Control de inventario"],
       ["EMP-002", "Diego Santiago", "Mantenimiento", "Hotel ORO", "Herramientas eléctricas"],
-      ["EMP-003", "Lucía Torres", "Operaciones", "Hotel ORO", "Control de turnos"],
+      ["EMP-003", "Lucía Torres", "Operaciones", "Hotel ORO", "Registro de horas"],
       ["EMP-004", "Marco Reyes", "Mantenimiento", "Hotel ORO", "Plomería"],
       ["EMP-005", "Sofía Vargas", "Servicios", "Hotel ORO", "Limpieza de áreas"],
       ["EMP-006", "Iván Morales", "Mantenimiento", "Contratista de ejemplo", "Electricidad"],
@@ -1526,14 +1531,13 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     ].forEach(args => move(...args));
 
     people.forEach((person, personIndex) => {
-      for (let offset = 0; offset < 7; offset += 1) {
-        if ((offset + personIndex) % 7 > 4) continue;
+      for (let offset = -7; offset < 7; offset += 1) {
         const date = O.addDays(week, offset);
+        if (date > today) break;
+        if ((offset + personIndex + 7) % 7 > 4) continue;
         const start = personIndex % 3 === 0 ? "07:00" : "08:00";
-        const end = personIndex % 3 === 0 ? "15:30" : "16:30";
-        const fields = { personId: person.id, date, start, end, pause: 30, note: "" };
-        O.setShift(state, { ...fields, kind: "plan" });
-        if (date < today) O.setShift(state, { ...fields, kind: "work", end: personIndex === 3 ? "18:00" : end });
+        const end = personIndex === 3 ? "18:00" : personIndex % 3 === 0 ? "15:30" : "16:30";
+        O.setShift(state, { personId: person.id, date, start, end, pause: 30, note: "", kind: "work" });
       }
     });
     return state;
@@ -1615,7 +1619,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     transacciones: ["Transacciones", "arrows"],
     devoluciones: ["Devoluciones pendientes", "return"],
     empleados: ["Empleados", "users"],
-    horarios: ["Horarios", "calendar"],
+    horarios: ["Horas", "calendar"],
     datos: ["Datos y respaldos", "data"]
   };
   const groupings = [[null, ["resumen"]], ["Almacén", ["inventario", "transacciones", "devoluciones"]], ["Equipo", ["empleados", "horarios"]], ["Administración", ["datos"]]];
@@ -1623,7 +1627,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   const U = { O, H, attrs, icon, tile, badge, button, iconButton, routeLink, heading, cardHead, empty, entity, entityLink, options, select, date, timeLabel, prettify, showRange, $,
     routes, route: "resumen", mode: "demo", live: null, state: null, model: null, storageError: "", menuOpen: false,
     filters: { inventario:{}, transacciones:{}, devoluciones:{}, empleados:{}, horarios:{} },
-    chartDays: 7, week: O.monday(O.today()), scheduleKind: "plan", views: {}, actions: {} };
+    chartDays: 7, week: O.monday(O.today()), views: {}, actions: {} };
   globalThis.OroUI = U;
 
   const mobile = matchMedia("(max-width: 800px)");
@@ -1890,7 +1894,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   const newProduct = label => button(label || "Nuevo artículo", "product-form", { glyph:"plus", style:"primary" });
   const newMove = label => button(label || "Nueva transacción", "move-form", { glyph:"plus", style:"primary" });
   const newPerson = label => button(label || "Nuevo empleado", "person-form", { glyph:"plus", style:"primary" });
-  const newShift = label => button(label || (U.scheduleKind === "work" ? "Registrar horas" : "Nuevo turno"), "shift-form", { glyph:"plus", style:"primary" });
+  const newShift = () => button("Registrar horas", "shift-form", { glyph:"plus", style:"primary" });
   const exportBtn = section => button("Exportar Excel", "export", { glyph:"in", data:{ "data-section":section } });
   const clearButton = () => button("Limpiar filtros", "clear-filters", { style:"text-btn small" });
 
@@ -1940,17 +1944,17 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const products = U.state.products.filter(p => p.active);
     const low = products.filter(p => currentFlag(p) !== "good").sort((a, b) => available(a) - available(b) || a.name.localeCompare(b.name));
     const employees = U.state.people.filter(p => p.active);
-    const todayShifts = U.state.shifts.filter(s => s.date === O.today() && s.kind === "plan").length;
+    const todayHours = U.state.shifts.filter(s => s.date === O.today() && s.kind === "work").reduce((total, shift) => total + O.duration(shift),0);
     const recent = latestMoves().filter(move => move.type !== "opening" && !move.voidAt).slice(0, 5);
     const metricMarkup = [
       metric("Artículos activos", products.length, `${distinct(products.map(p => p.category)).length} categorías`,"box","blue","dashboard-nav",{"data-route":"inventario","data-filter-key":"status","data-value":"active"}),
       metric("Alertas de stock", low.length, `${low.filter(p => !available(p)).length} sin existencias`,"warning","amber","dashboard-nav",{"data-route":"inventario","data-filter-key":"status","data-value":"alert"}),
       metric("Préstamos abiertos", U.model.pending.length, "Por devolver al almacén","return","violet","dashboard-nav",{"data-route":"devoluciones"}),
-      metric("Empleados activos", employees.length, `${todayShifts} ${todayShifts === 1 ? "turno previsto hoy" : "turnos previstos hoy"}`,"users","mint","dashboard-nav",{"data-route":"empleados","data-filter-key":"status","data-value":"active"})
+      metric("Empleados activos", employees.length, `${O.showHours(todayHours)} registradas hoy`,"users","mint","dashboard-nav",{"data-route":"empleados","data-filter-key":"status","data-value":"active"})
     ].join("");
     const alerts = low.length ? low.slice(0,4).map(p => `<button class="alert-row" type="button" data-action="product-detail" data-id="${p.id}">${entity(p.name, p.location || p.code, available(p) ? "box" : "warning", available(p) ? "amber" : "rose")}${badge(available(p) ? `${O.showQty(available(p))} disp.` : "Agotado", available(p) ? "amber" : "rose")}</button>`).join("") :
       empty("Todo en orden", "Los artículos activos están por encima de su mínimo.", "check");
-    return heading("Resumen de operaciones", "Controla el almacén y organiza los horarios del equipo.",
+    return heading("Resumen de operaciones", "Controla el almacén y registra las horas del equipo.",
       button("Nuevo artículo", "product-form", { glyph:"box" }) + newMove()) +
       `<section class="kpis" aria-label="Indicadores principales">${metricMarkup}</section>
       <div class="overview-grid">${activity()}<section class="card alert-card">${cardHead("Alertas de inventario","Artículos que requieren atención")}<div class="alerts">${alerts}</div><div class="card-foot">${button("Ver inventario", "dashboard-nav", { style:"text-btn small", data:{ "data-route":"inventario", "data-filter-key":"status", "data-value":"alert" } })}</div></section></div>
@@ -2017,17 +2021,28 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       matches(f.query,[p.name,p.code,p.role,p.company,p.contact,p.supervisor,p.skills]));
     const body = pagination(result, items => table(["Empleado","Empresa","Puesto","Contacto","Estado",""], items.map(p => `<tr><td>${entityLink(p.name,p.code,"user","mint","person-detail",p.id)}</td><td data-label="Empresa">${H(p.company || "—")}</td><td data-label="Puesto">${H(p.role || "—")}</td><td data-label="Contacto">${H(p.contact || "—")}</td><td data-label="Estado">${employeeStatus(p)}</td><td class="actions-cell">${iconButton("Editar perfil", "person-form", "edit", { "data-id":p.id })}</td></tr>`).join(""), { name:"Empleados",className:"stack-table detail-table" }),
       all.length ? empty("No hay empleados con estos filtros","Prueba otra búsqueda o cambia los filtros.","search",clearButton()) :
-      empty("Agrega el primer empleado","Crea su perfil para asignarle herramientas y registrar sus horarios.","users",newPerson()));
+      empty("Agrega el primer empleado","Crea su perfil para asignarle herramientas y registrar sus horas.","users",newPerson()));
     return heading("Empleados","Administra perfiles, responsabilidades y datos de contacto.",exportBtn("empleados") + newPerson()) +
       `<section class="card"><div class="toolbar">${search(f.query,"Buscar por nombre, código o puesto…")}${filterSelect("company","Empresa",[["","Todas las empresas"],...distinct(all.map(p=>p.company)).map(c=>[c,c])],f.company)}${filterSelect("status","Estado del empleado",[["","Todos los estados"],["active","Activos"],["inactive","Archivados"]],f.status)}</div>${body}</section>`;
   }
 
-  function schedule() {
-    const plan = U.scheduleKind === "plan";
+  function hoursPeople() {
     const filter = U.filters.horarios;
+    return pickList(U.state.people).filter(person =>
+      (!filter.personId || filter.personId === person.id) && matches(filter.query, [person.name, person.code, person.company]));
+  }
+
+  function hoursInWeek(people = hoursPeople()) {
     const weekEnd = O.addDays(U.week,6);
+    const ids = new Set(people.map(person => person.id));
+    return U.state.shifts.filter(shift => shift.kind === "work" && shift.date >= U.week && shift.date <= weekEnd && ids.has(shift.personId));
+  }
+
+  function schedule() {
+    const filter = U.filters.horarios;
     const roster = pickList(U.state.people);
-    const shifts = U.state.shifts.filter(s => s.kind === U.scheduleKind && s.date >= U.week && s.date <= weekEnd && (!filter.personId || s.personId === filter.personId))
+    const filtered = hoursPeople();
+    const shifts = hoursInWeek(filtered)
       .sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
     const byKey = new Map();
     const totals = new Map();
@@ -2037,48 +2052,51 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       byKey.get(key).push(shift);
       totals.set(shift.personId,(totals.get(shift.personId) ?? 0) + O.duration(shift));
     }
-    const shown = roster.filter(p => (!filter.personId || filter.personId === p.id) && (p.active || totals.has(p.id) || filter.personId));
+    const shown = filtered.filter(p => p.active || totals.has(p.id) || filter.personId || O.fold(filter.query));
+    const selectedPerson = filter.personId || (shown.length === 1 ? shown[0].id : "");
     const week = Array.from({ length:7 }, (_,offset) => O.addDays(U.week,offset));
     const today = O.today();
     const shiftCard = (shift, showName = false) => {
       const overnight = shift.end < shift.start;
       const title = `${byPerson(shift.personId).name}, ${date(shift.date)}, ${shift.start} a ${shift.end}${overnight ? " del día siguiente" : ""}`;
-      return `<button type="button" class="shift ${plan ? "" : "work"}" data-action="shift-form" data-id="${shift.id}" aria-label="${H(title)}" title="${H(shift.note || title)}">${showName ? H(byPerson(shift.personId).name) + " · " : ""}${shift.start}–${shift.end}${overnight ? " +1" : ""}<small>${O.showHours(O.duration(shift))}${shift.pause ? ` · Pausa ${shift.pause} m` : ""}</small></button>`;
+      return `<button type="button" class="shift work" data-action="shift-form" data-id="${H(shift.id)}" aria-label="${H(title)}" title="${H(shift.note || title)}">${showName ? H(byPerson(shift.personId).name) + " · " : ""}${shift.start}–${shift.end}${overnight ? " +1" : ""}<small>${O.showHours(O.duration(shift))}${shift.pause ? ` · Pausa ${shift.pause} m` : ""}</small></button>`;
     };
-    const addFor = (day, p, small) => p.active ? `<button type="button" class="shift-empty${small ? " shift-add-small" : ""}" data-action="shift-form" data-date="${day}" data-person="${p.id}" aria-label="${H(`Agregar turno para ${p.name} el ${date(day)}`)}">${icon("plus")}</button>` : "";
-    const totalCell = total => plan ? `<strong>${O.showHours(total)}</strong>` : `<strong>${O.showHours(total)}</strong><small class="entity-sub">${O.showHours(Math.min(total,U.state.settings.weeklyMinutes))} reg.</small><small class="entity-sub">${O.showHours(Math.max(0,total-U.state.settings.weeklyMinutes))} extra</small>`;
-    const grid = `<div class="schedule-desktop"><div class="table-wrap" tabindex="0" role="region" aria-label="Cuadrícula semanal"><table class="schedule-grid"><thead><tr><th scope="col">Empleado</th>${week.map(day => `<th scope="col" class="${day === today ? "today" : ""}">${H(prettify(date(day,"weekday")))}<span class="day-date">${H(date(day,"date"))}</span></th>`).join("")}<th scope="col">Total</th></tr></thead><tbody>${shown.map(p => `<tr><td>${entityLink(p.name,p.role || p.code,"","","person-detail",p.id)}</td>${week.map(day => {
+    const addFor = (day, p, small) => p.active ? `<button type="button" class="shift-empty${small ? " shift-add-small" : ""}" data-action="shift-form" data-date="${day}" data-person="${H(p.id)}" aria-label="${H(`Registrar horas para ${p.name} el ${date(day)}`)}">${icon("plus")}</button>` : "";
+    const totalCell = total => `<strong>${O.showHours(total)}</strong><small class="entity-sub">${O.showHours(Math.min(total,U.state.settings.weeklyMinutes))} reg.</small><small class="entity-sub">${O.showHours(Math.max(0,total-U.state.settings.weeklyMinutes))} extra</small>`;
+    const grid = `<div class="schedule-desktop"><div class="table-wrap" tabindex="0" role="region" aria-label="Cuadrícula semanal de horas"><table class="schedule-grid"><thead><tr><th scope="col">Empleado</th>${week.map(day => `<th scope="col" class="${day === today ? "today" : ""}">${H(prettify(date(day,"weekday")))}<span class="day-date">${H(date(day,"date"))}</span></th>`).join("")}<th scope="col">Total</th></tr></thead><tbody>${shown.map(p => `<tr><td>${entityLink(p.name,p.code,"","","person-detail",p.id)}</td>${week.map(day => {
       const items = byKey.get(p.id + "|" + day) || [];
       return `<td>${items.map(shift=>shiftCard(shift)).join("")}${addFor(day,p,items.length > 0)}</td>`;
     }).join("")}<td class="num">${totalCell(totals.get(p.id) ?? 0)}</td></tr>`).join("")}</tbody></table></div></div>`;
     const agenda = `<div class="schedule-mobile">${week.map(day => {
       const dayShifts = shifts.filter(s => s.date === day);
-      return `<section class="agenda-day"><h3>${H(prettify(date(day,"day")))}</h3>${dayShifts.length ? dayShifts.map(s => shiftCard(s, true)).join("") : '<p class="subtle">Sin turnos registrados.</p>'}${button(plan ? "Agregar turno" : "Registrar horas","shift-form",{style:"text-btn small",glyph:"plus", data:{"data-date":day,"data-person":filter.personId}})}</section>`;
+      return `<section class="agenda-day"><h3>${H(prettify(date(day,"day")))}</h3>${dayShifts.length ? dayShifts.map(s => shiftCard(s, true)).join("") : '<p class="subtle">Sin horas registradas.</p>'}${button("Registrar horas","shift-form",{style:"text-btn small",glyph:"plus", data:{"data-date":day,"data-person":selectedPerson}})}</section>`;
     }).join("")}${shown.length ? `<section class="agenda-day"><h3>Totales por empleado</h3>${shown.map(p => `<p class="subtle">${H(p.name)} · ${totalCell(totals.get(p.id) ?? 0)}</p>`).join("")}</section>` : ""}</div>`;
-    const selected = (value, label) => button(label, "schedule-mode", { data:{"data-kind":value,"aria-pressed":String(U.scheduleKind === value)}, style:"small" });
     const weekBtns = button("Anterior","week-nav",{style:"small",data:{"data-delta":-7}}) + button("Hoy","week-today",{style:"small"}) + button("Siguiente","week-nav",{style:"small",data:{"data-delta":7}});
-    const extra = plan ? button("Copiar semana anterior","copy-week",{glyph:"copy",style:"small"}) : "";
-    const footer = `<div class="schedule-footer"><p>${shifts.length} ${shifts.length === 1 ? "turno" : "turnos"} · ${O.showHours([...totals.values()].reduce((a,b)=>a+b,0))} ${plan ? "programadas" : "trabajadas"}</p>${!plan ? `<p>Horas extra sobre ${O.showHours(U.state.settings.weeklyMinutes)} semanales por empleado. Se descuenta el descanso y el turno nocturno cuenta en su fecha de inicio.</p>` : ""}</div>`;
-    return heading("Horarios del equipo","Planifica turnos y lleva el control de horas semanales.",
-      (U.cloud ? button("Compartir horarios","cloud-share",{glyph:"copy"}) : "") + button("Imprimir semana","print",{glyph:"print"}) + exportBtn("horarios") + newShift()) +
-      `<div class="tabs" role="group" aria-label="Vista de horarios">${selected("plan","Planificación")}${selected("work","Horas trabajadas")}</div><section class="card">
-      <div class="week-tools"><div class="button-row">${weekBtns}<strong class="week-label">${H(showRange(U.week))}</strong></div><div class="button-row">${extra}${filterDate("week-jump","Ir a fecha",U.week,{id:"week-jump","data-filter":false,min:"1900-01-08",max:"9999-12-24"})}${filterSelect("personId","Empleado en el horario",[["","Todo el equipo"],...roster.map(p=>[p.id,`${p.name} · ${p.code}`])],filter.personId)}</div></div>
-      ${shown.length ? grid + agenda + footer : empty("Agrega empleados para registrar turnos","El horario usa los perfiles del equipo.","calendar",routeLink("Ir a empleados","empleados","btn primary"))}</section>`;
+    const footer = `<div class="schedule-footer"><p>${shifts.length} ${shifts.length === 1 ? "registro" : "registros"} · ${O.showHours([...totals.values()].reduce((a,b)=>a+b,0))} trabajadas</p><p>Horas extra sobre ${O.showHours(U.state.settings.weeklyMinutes)} semanales por empleado. Se descuenta el descanso y el turno nocturno cuenta en su fecha de inicio.</p></div>`;
+    const noResults = roster.length
+      ? empty("No encontramos empleados para mostrar","Cambia la búsqueda o elige otro empleado.","search",clearButton())
+      : empty("Agrega empleados para registrar horas","Los registros de horas usan los perfiles del equipo.","calendar",routeLink("Ir a empleados","empleados","btn primary"));
+    return heading("Horas","Registra y consulta las horas trabajadas por semana.",
+      (U.cloud ? button("Compartir horas","cloud-share",{glyph:"copy"}) : "") + button("Imprimir semana","print",{glyph:"print"}) + exportBtn("horarios") + newShift()) +
+      `<section class="card">
+      <div class="week-tools"><div class="button-row">${weekBtns}<strong class="week-label">${H(showRange(U.week))}</strong></div><div class="button-row">${filterDate("week-jump","Ir a fecha",U.week,{id:"week-jump","data-filter":false,min:"1900-01-08",max:"9999-12-24"})}${filterSelect("personId","Empleado",[["","Todo el equipo"],...roster.map(p=>[p.id,`${p.name} · ${p.code}`])],filter.personId)}</div></div>
+      <div class="toolbar">${search(filter.query,"Buscar empleado por nombre o código…")}</div>
+      ${shown.length ? grid + agenda + footer : noResults}</section>`;
   }
 
   function dataPage() {
-    const limits = U.cloud ? U.cloud.dataTools() : `<div class="notice compact data-limits"><span class="notice-icon">${icon("shield")}</span><p><strong>Datos en este navegador.</strong> Guarda una copia para mover tus registros a otro navegador o equipo. El respaldo contiene también los perfiles y horarios.</p></div>`;
+    const limits = U.cloud ? U.cloud.dataTools() : `<div class="notice compact data-limits"><span class="notice-icon">${icon("shield")}</span><p><strong>Datos en este navegador.</strong> Guarda una copia para mover tus registros a otro navegador o equipo. El respaldo contiene también los perfiles y registros de horas.</p></div>`;
     return heading("Datos y respaldos","Importa tus hojas de Hotel ORO y conserva una copia de tus registros.") +
       `<div class="clusters">
       <section class="card data-card">${tile("upload","blue")}<h2>Importar desde Excel</h2><p>Importa el libro de operaciones, el catálogo de inventario o las hojas de horas de Hotel ORO. Revisa los cambios antes de guardarlos.</p><div class="button-row">${button("Seleccionar archivo","choose-excel",{style:"primary"})}${button("Descargar plantilla","template",{glyph:"in"})}</div><input type="file" hidden id="excel-input" accept=".xlsx,.xlsm,.csv"></section>
-      <section class="card data-card">${tile("file","mint")}<h2>Descargar reportes</h2><p>Abre en Excel el inventario, las transacciones, los préstamos pendientes, los empleados y los horarios.</p><div class="button-row">${button("Exportar todo en Excel","export",{glyph:"in",data:{"data-section":"all"}})}</div></section>
+      <section class="card data-card">${tile("file","mint")}<h2>Descargar reportes</h2><p>Abre en Excel el inventario, las transacciones, los préstamos pendientes, los empleados y las horas.</p><div class="button-row">${button("Exportar todo en Excel","export",{glyph:"in",data:{"data-section":"all"}})}</div></section>
       </div><div class="clusters">
       <section class="card data-card">${tile("data","violet")}<h2>Copia de seguridad</h2><p>Descarga un respaldo JSON con el historial y la configuración. ${U.cloud ? "Puedes restaurarlo en tu cuenta." : "Puedes restaurarlo en otro navegador."}</p><div class="button-row">${button("Descargar respaldo","backup",{glyph:"in"})}${button("Restaurar respaldo","choose-backup",{glyph:"upload"})}</div><input type="file" hidden id="backup-input" accept=".json,application/json"></section>
-      <section class="card data-card">${tile("sliders","amber")}<h2>Ajustes de horarios</h2><p>Define el umbral que usa el reporte para mostrar las horas extra semanales.</p><form class="setting" id="settings-form">${field("Horas regulares por semana",input("weekly",U.state.settings.weeklyMinutes/60,{type:"number",min:1,max:168,step:.25,required:true}))}${button("Guardar ajuste",null,{type:"submit"})}</form></section>
+      <section class="card data-card">${tile("sliders","amber")}<h2>Ajustes de horas</h2><p>Define el umbral que usa el reporte para mostrar las horas extra semanales.</p><form class="setting" id="settings-form">${field("Horas regulares por semana",input("weekly",U.state.settings.weeklyMinutes/60,{type:"number",min:1,max:168,step:.25,required:true}))}${button("Guardar ajuste",null,{type:"submit"})}</form></section>
       </div>${limits}${U.mode === "live" && !U.cloud ? button("Abrir vista de ejemplo","start-demo",{style:"text-btn small"}) : ""}`;
   }
 
-  Object.assign(U, { byProduct, byPerson, available, inventoryStatus, employeeStatus, qtyCell });
+  Object.assign(U, { byProduct, byPerson, available, inventoryStatus, employeeStatus, qtyCell, hoursPeople, hoursInWeek });
   Object.assign(U.views, { resumen:dashboard, inventario:inventory, transacciones:transactions, devoluciones:loans, empleados:people, horarios:schedule, datos:dataPage });
 })();
 
@@ -2089,7 +2107,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 
   const U = globalThis.OroUI;
   const { O, $, H, icon, button, dialog, closeDialog, dialogError, field, input, textarea, fieldSelect,
-    datalist, pickList, navigate, render, notify, changeData, date, timeLabel, showRange, badge, byProduct, byPerson, available, inventoryStatus, employeeStatus } = U;
+    datalist, pickList, navigate, render, notify, changeData, date, timeLabel, badge, byProduct, byPerson, available, inventoryStatus, employeeStatus } = U;
   const { actions } = U;
   const attr = (data, name) => data?.dataset?.[name] || "";
   const textField = (label, key, initial, other = {}, fieldConfig = {}) => field(label, input(key, initial, other), fieldConfig);
@@ -2157,7 +2175,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const nextCode = String(Math.max(1,...U.state.people.map(person => /^\d+$/.test(person.code) ? Number(person.code) : 0)) + 1);
     dialog({
       title:record ? "Editar empleado" : "Nuevo empleado",
-      subtitle:record ? p.code : "Crea un perfil para asignar turnos y préstamos.",
+      subtitle:record ? p.code : "Crea un perfil para registrar horas y préstamos.",
       label:record ? "Guardar cambios" : "Guardar empleado",
       demoHint:true,
       body:group(textField("Nombre completo","name",p.name,{required:true,maxlength:130,"data-autofocus":true},{full:true}) +
@@ -2185,7 +2203,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       body:props([["Empresa",person.company],["Puesto o responsabilidades",person.role],["Contacto",person.contact],["Supervisor",person.supervisor],
         ["Estado",employeeStatus(person),false,true],["Préstamos pendientes",String(loans)],["Habilidades",person.skills,true],["Notas",person.notes,true]]),
       extra:button("Editar perfil","person-form",{glyph:"edit",style:"small",data:{"data-id":person.id}}) +
-        button("Ver horarios","employee-schedule",{style:"small",data:{"data-id":person.id}}) +
+        button("Ver horas","employee-schedule",{style:"small",data:{"data-id":person.id}}) +
         button("Préstamos","employee-loans",{style:"small",data:{"data-id":person.id}}) +
         button("Transacciones","record-log",{style:"small",data:{"data-person":person.id}})
     });
@@ -2283,38 +2301,36 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     });
   };
 
-  function shiftForm(trigger, fromPlan = false) {
+  function shiftForm(trigger) {
     const id = attr(trigger,"id");
-    const original = U.state.shifts.find(s=>s.id === id);
-    const record = fromPlan ? null : original;
-    const kind = fromPlan ? "work" : record?.kind ?? U.scheduleKind;
-    if (!U.state.people.some(p=>kind === "work" || p.active) && !original) {
-      dialog({title:"Agrega un empleado",body:notes(kind === "work" ? "Las horas se registran con un perfil de empleado." : "Selecciona un perfil activo para programar un turno."),
+    const record = U.state.shifts.find(s=>s.id === id && s.kind === "work");
+    if (id && !record) return;
+    if (!U.state.people.length) {
+      dialog({title:"Agrega un empleado",body:notes("Las horas se registran con un perfil de empleado."),
         extra:button("Nuevo empleado","person-form",{glyph:"plus",style:"primary"})});
       return;
     }
     const showToday = U.week === O.monday(O.today());
-    const day = original?.date ?? (attr(trigger,"date") || (showToday ? O.today() : U.week));
-    const personId = original?.personId ?? (attr(trigger,"person") || U.filters.horarios.personId);
-    const entries = accessPeople().filter(([id]) => kind === "work" || original?.personId === id || byPerson(id).active);
+    const day = record?.date ?? (attr(trigger,"date") || (showToday ? O.today() : U.week));
+    const matchingPeople = U.hoursPeople();
+    const onlyMatch = matchingPeople.length === 1 ? matchingPeople[0].id : "";
+    const personId = record?.personId ?? (attr(trigger,"person") || U.filters.horarios.personId || onlyMatch);
     const timeInput = (label, key, value) => textField(label,key,value,{required:true,type:"time"});
-    const extras = record ? button("Eliminar","delete-shift",{glyph:"trash",style:"small",data:{"data-id":record.id}}) +
-      (kind === "plan" ? button("Registrar como trabajado","from-plan",{style:"small",data:{"data-id":record.id}}) : "") : "";
+    const extras = record ? button("Eliminar","delete-shift",{glyph:"trash",style:"small",data:{"data-id":record.id}}) : "";
     dialog({
-      title:record ? (kind === "plan" ? "Editar turno" : "Editar horas trabajadas") : (kind === "plan" ? "Nuevo turno" : "Registrar horas trabajadas"),
-      subtitle:kind === "plan" ? "Organiza el horario de un empleado." : "Registra la entrada y salida reales.",
-      label:record ? "Guardar cambios" : (kind === "plan" ? "Guardar turno" : "Guardar horas"),
+      title:record ? "Editar horas" : "Registrar horas",
+      subtitle:"Registra la entrada y salida reales.",
+      label:record ? "Guardar cambios" : "Guardar horas",
       demoHint:true, extra:extras,
-      body:group(field("Empleado",fieldSelect("personId",[["","Selecciona un empleado"],...entries],personId,{required:true,"data-autofocus":true}),{full:true}) +
+      body:group(field("Empleado",fieldSelect("personId",[["","Selecciona un empleado"],...accessPeople()],personId,{required:true,"data-autofocus":true}),{full:true}) +
         dayField("Fecha","date",day,{required:true}) +
-        textField("Descanso (minutos)","pause",original?.pause ?? 30,{type:"number",min:0,max:1439,step:1}) +
-        timeInput("Entrada","start",original?.start || "07:00") + timeInput("Salida","end",original?.end || "15:30") +
-        `<p id="shift-hint" class="section-hint full" aria-live="polite"></p>` + comment("Notas","note",original?.note)),
+        textField("Descanso (minutos)","pause",record?.pause ?? 30,{type:"number",min:0,max:1439,step:1}) +
+        timeInput("Entrada","start",record?.start || "07:00") + timeInput("Salida","end",record?.end || "15:30") +
+        `<p id="shift-hint" class="section-hint full" aria-live="polite"></p>` + comment("Notas","note",record?.note)),
       onSubmit:async fields => {
-        await changeData(state => { O.setShift(state, {...fields,kind},record); });
+        await changeData(state => { O.setShift(state, {...fields,kind:"work"},record); });
         U.week = O.monday(fields.date);
-        U.scheduleKind = kind;
-        return record ? "Horario actualizado." : kind === "plan" ? "Turno guardado." : "Horas trabajadas guardadas.";
+        return record ? "Horas actualizadas." : "Horas guardadas.";
       }
     });
     updateShiftHints();
@@ -2331,53 +2347,23 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   }
 
   actions["shift-form"] = trigger => shiftForm(trigger);
-  actions["from-plan"] = trigger => shiftForm(trigger,true);
   actions["delete-shift"] = trigger => {
-    const record = U.state.shifts.find(s=>s.id === attr(trigger,"id"));
+    const record = U.state.shifts.find(s=>s.id === attr(trigger,"id") && s.kind === "work");
     if (!record) return;
     dialog({
-      title:"Eliminar este turno",label:"Eliminar turno",danger:true,demoHint:true,
+      title:"Eliminar registro de horas",label:"Eliminar registro",danger:true,demoHint:true,
       body:notes(`${byPerson(record.personId).name} · ${date(record.date)} · ${record.start}–${record.end}`),
-      onSubmit:async () => { await changeData(state => { O.deleteShift(state,record); }); return "Turno eliminado."; }
+      onSubmit:async () => { await changeData(state => { O.deleteShift(state,record); }); return "Registro de horas eliminado."; }
     });
   };
 
   const keepWeek = value => value < "1900-01-08" ? "1900-01-08" : value > "9999-12-20" ? "9999-12-20" : value;
-  actions["schedule-mode"] = trigger => {
-    U.scheduleKind = attr(trigger,"kind");
-    render();
-    document.querySelector(".tabs [aria-pressed=true]")?.focus({preventScroll:true});
-  };
   actions["week-nav"] = trigger => {
     U.week = keepWeek(O.addDays(U.week,Number(attr(trigger,"delta"))));
     render();
     document.querySelector(`[data-delta="${attr(trigger,"delta")}"]`)?.focus({preventScroll:true});
   };
   actions["week-today"] = () => { U.week = O.monday(O.today()); render(); $('[data-action="week-today"]')?.focus(); };
-  actions["copy-week"] = () => {
-    const target = U.week;
-    const previous = O.addDays(target,-7);
-    const personId = U.filters.horarios.personId;
-    const getSource = state => state.shifts.filter(s => s.kind === "plan" && s.date >= previous && s.date < target && (!personId || personId === s.personId));
-    if (!getSource(U.state).length) { notify("La semana anterior no tiene turnos planificados para la selección."); return; }
-    dialog({
-      title:"Copiar la semana anterior",subtitle:`${showRange(previous)} → ${showRange(target)}`,label:"Copiar turnos",demoHint:true,
-      body:notes("Se copian los turnos de los empleados activos. Los turnos que se crucen con otros ya registrados se omiten."),
-      onSubmit:async () => {
-        let copied = 0;
-        let skipped = 0;
-        await changeData(state => {
-          for (const shift of getSource(state)) {
-            const person = state.people.find(p=>p.id === shift.personId);
-            if (!person?.active) { skipped += 1; continue; }
-            try { O.setShift(state,{...shift,date:O.addDays(shift.date,7)}); copied += 1; }
-            catch { skipped += 1; }
-          }
-        });
-        return `${copied} ${copied === 1 ? "turno copiado" : "turnos copiados"}${skipped ? ` · ${skipped} ${skipped === 1 ? "omitido" : "omitidos"}` : ""}.`;
-      }
-    });
-  };
   actions.print = () => window.print();
 
   actions["dashboard-nav"] = trigger => {
@@ -2405,7 +2391,6 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     U.state = O.demo();
     U.mode = "demo";
     U.week = O.monday(O.today());
-    U.scheduleKind = "plan";
     navigate("resumen");
   };
 
@@ -2414,20 +2399,18 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     transacciones:["Fecha y hora","Tipo","Código de artículo","Artículo","Código de empleado","Empleado","Cantidad registrada","Cambio neto","Saldo posterior","Estado","Nota","Fecha de anulación","Motivo de anulación"],
     devoluciones:["Fecha del préstamo","Código","Artículo","Código de empleado","Empleado","Empresa","Cantidad pendiente","Unidad","Ubicación de devolución"],
     empleados:["Código de empleado","Nombre","Empresa","Puesto","Contacto","Supervisor","Habilidades","Notas","Estado"],
-    horarios:["Fecha","Semana del","Código de empleado","Empleado","Empresa","Registro","Entrada","Salida","Sale al día siguiente","Descanso (min)","Horas netas","Notas"],
-    weekly:["Semana del","Código de empleado","Empleado","Empresa","Registro","Horas netas","Horas regulares","Horas extra"]
+    horarios:["Fecha","Semana del","Código de empleado","Empleado","Empresa","Entrada","Salida","Sale al día siguiente","Descanso (min)","Horas netas","Notas"],
+    weekly:["Semana del","Código de empleado","Empleado","Empresa","Horas netas","Horas regulares","Horas extra"]
   };
-  const title = {inventario:"Inventario",transacciones:"Transacciones",devoluciones:"Devoluciones pendientes",empleados:"Empleados",horarios:"Turnos y horas",weekly:"Totales semanales"};
+  const title = {inventario:"Inventario",transacciones:"Transacciones",devoluciones:"Devoluciones pendientes",empleados:"Empleados",horarios:"Horas",weekly:"Totales semanales"};
   const quantity = milli => milli / 1000;
   const hours = minutes => Number((minutes / 60).toFixed(6));
 
   function exportSheets(section) {
     const active = valid => valid ? "Activo" : "Archivado";
-    const schedule = U.state.shifts.filter(s => section !== "horarios" ||
-      (s.kind === U.scheduleKind && s.date >= U.week && s.date <= O.addDays(U.week,6) && (!U.filters.horarios.personId || s.personId === U.filters.horarios.personId)))
-      .sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+    const shifts = section === "horarios" ? U.hoursInWeek() : U.state.shifts.filter(shift => shift.kind === "work");
+    shifts.sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
     const weekly = new Map();
-    const shiftType = value => value === "work" ? "Horas trabajadas" : "Turno planificado";
     const make = {
       inventario:()=>pickList(U.state.products).map(p=>[p.code,p.name,p.category,p.owner,p.unit,quantity(available(p)),p.location,quantity(p.min),active(p.active),p.notes]),
       transacciones:()=>O.sortMoves(U.state.moves).map(m=>{
@@ -2440,23 +2423,22 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         return [move.at.replace("T"," "),p.code,p.name,e.code,e.name,e.company,quantity(remaining),p.unit,p.location];
       }),
       empleados:()=>pickList(U.state.people).map(p=>[p.code,p.name,p.company,p.role,p.contact,p.supervisor,p.skills,p.notes,active(p.active)]),
-      horarios:()=>schedule.map(s=>{
+      horarios:()=>shifts.map(s=>{
         const p = byPerson(s.personId);
-        return [s.date,O.monday(s.date),p.code,p.name,p.company,shiftType(s.kind),s.start,s.end,s.end < s.start ? "Sí" : "No",s.pause,hours(O.duration(s)),s.note];
+        return [s.date,O.monday(s.date),p.code,p.name,p.company,s.start,s.end,s.end < s.start ? "Sí" : "No",s.pause,hours(O.duration(s)),s.note];
       }),
       weekly:()=>{
-        for (const s of schedule) {
+        for (const s of shifts) {
           const week = O.monday(s.date);
-          const key = [week,s.kind,s.personId].join("|");
-          const item = weekly.get(key) || {week, person:s.personId, kind:s.kind, total:0};
+          const key = [week,s.personId].join("|");
+          const item = weekly.get(key) || {week, person:s.personId, total:0};
           item.total += O.duration(s);
           weekly.set(key,item);
         }
         return [...weekly.values()].map(row=>{
           const p = byPerson(row.person);
           const threshold = U.state.settings.weeklyMinutes;
-          return [row.week,p.code,p.name,p.company,shiftType(row.kind),hours(row.total),
-            row.kind === "work" ? hours(Math.min(threshold,row.total)) : null,row.kind === "work" ? hours(Math.max(0,row.total-threshold)) : null];
+          return [row.week,p.code,p.name,p.company,hours(row.total),hours(Math.min(threshold,row.total)),hours(Math.max(0,row.total-threshold))];
         });
       }
     };
@@ -2496,7 +2478,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       const result = O.applyImport(draft,parsed);
       if (!$("#dialog").open || $("#dialog-title")?.textContent !== "Leyendo el archivo de Excel") return;
       currentIssues = result.issues;
-      const values = [["Artículos",result.products],["Empleados",result.people],["Transacciones",result.moves],["Turnos",result.shifts]];
+      const values = [["Artículos",result.products],["Empleados",result.people],["Transacciones",result.moves],["Registros de horas",result.shifts]];
       const issues = result.issues.length ? `<details class="issue-box" open><summary>${result.issues.length} ${result.issues.length === 1 ? "observación" : "observaciones"} para revisar</summary><ul>${result.issues.slice(0,14).map(message=>`<li>${H(message)}</li>`).join("")}</ul>${result.issues.length > 14 ?
         button("Descargar revisión completa","download-issues",{style:"small",glyph:"in"}) : ""}</details>` : "";
       const base = result.duplicates ? ` Se encontraron ${result.duplicates} registros que ya existen o se repiten en el archivo.` : "";
@@ -2536,7 +2518,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       dialog({
         title:"Restaurar copia de seguridad",subtitle:file.name,label:"Restaurar respaldo",danger:!!hasData,
         body:notes(hasData ? `Restaurar reemplazará los registros y la configuración guardados ${U.cloud ? "en tu cuenta" : "en este navegador"}.` : `El respaldo se cargará ${U.cloud ? "en tu cuenta" : "en este navegador"}.`) +
-          stats([["Artículos",draft.products.length],["Empleados",draft.people.length],["Transacciones",draft.moves.length],["Turnos",draft.shifts.length]]) +
+          stats([["Artículos",draft.products.length],["Empleados",draft.people.length],["Transacciones",draft.moves.length],["Registros de horas",draft.shifts.filter(shift => shift.kind === "work").length]]) +
           (hasData ? button("Descargar respaldo actual","backup-live",{style:"small",glyph:"in"}) : ""),
         onSubmit:async () => {
           U.live = await O.storage(last => {
@@ -2636,9 +2618,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
 
   function apiError(error, fallback) {
-    if (error?.code === "PT403") return new Error("Esta cuenta no tiene acceso de administración.");
-    if (error?.code === "PT404") return new Error("Este enlace de horarios no está disponible.");
-    return new Error(fallback);
+    const messages = {
+      PT400:"Revisa los datos del horario e inténtalo otra vez.",
+      PT403:"Esta cuenta no tiene acceso a esta sección.",
+      PT404:"Este enlace de horas no está disponible.",
+      PT409:"Las horas cambiaron en otra sesión. Recarga la página antes de volver a guardar."
+    };
+    const result = new Error(messages[error?.code] || fallback);
+    result.code = error?.code;
+    return result;
   }
 
   async function call(name, args = {}, connection = client) {
@@ -2681,11 +2669,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function shareDialog(token) {
     const markup = token ? `<label class="field full"><span>Enlace para el equipo</span><input id="shared-schedule-link" class="control" type="url" readonly value="${H(scheduleUrl(token))}"></label>` : "";
     U.dialog({
-      title:"Compartir horarios",
-      subtitle:"Cualquier persona con este enlace puede ver nombres, turnos y horas trabajadas. La vista se actualiza al guardar.",
+      title:"Compartir horas",
+      subtitle:"Cualquier persona con este enlace puede consultar los nombres y las horas registradas. La vista se actualiza al guardar.",
       body:markup || `<p class="dialog-message">Crea el enlace cuando quieras dar acceso de solo lectura a tu equipo.</p>`,
       extra: token ? button("Copiar enlace","cloud-copy",{glyph:"copy",style:"primary"}) +
-        `<a class="btn" href="${H(scheduleUrl(token))}" target="_blank" rel="noopener noreferrer">Ver horarios</a>` +
+        `<a class="btn" href="${H(scheduleUrl(token))}" target="_blank" rel="noopener noreferrer">Ver horas</a>` +
         button("Desactivar enlace","cloud-revoke",{style:"small"})
         : button("Crear enlace","cloud-create",{glyph:"plus",style:"primary"})
     });
@@ -2710,7 +2698,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
   };
   U.actions["cloud-revoke"] = () => U.dialog({
-    title:"Desactivar el enlace de horarios",
+    title:"Desactivar el enlace de horas",
     body:`<p class="dialog-message">Las personas que tengan el enlace actual perderán acceso. Puedes crear otro en cualquier momento.</p>`,
     label:"Desactivar enlace", danger:true,
     onSubmit:async () => {
@@ -2752,7 +2740,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const body = rows ? "<div class=\"table-wrap\"><table><thead><tr><th>Tipo</th><th>Cuenta</th><th>Identificador</th><th>Acciones</th></tr></thead><tbody>" + rows + "</tbody></table></div>" :
       "<p class=\"dialog-message\">Aún no hay cuentas de equipo. Crea un acceso de horas para un administrador o activa el perfil de un empleado.</p>";
     U.dialog({title:"Accesos del equipo",
-      subtitle:"El administrador maneja horarios. Cada empleado entra con su código y solo ve sus horas.",
+      subtitle:"El administrador maneja las horas del equipo. Cada empleado entra con su código y solo ve sus horas.",
       body, extra:button("Crear administrador","cloud-account-admin",{style:"primary"}) +
         button("Crear cuenta de empleado","cloud-account-employee",{style:"small"})});
   }
@@ -2774,7 +2762,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       : "<label class=\"field full\"><span>Correo del administrador</span><input class=\"control\" name=\"email\" type=\"email\" autocomplete=\"email\" required maxlength=\"254\"></label>";
     U.dialog({
       title:isEmployee ? "Crear cuenta de empleado" : "Crear administrador de horas",
-      subtitle:isEmployee ? "Iniciará sesión con su código y la contraseña que definas." : "Podrá consultar y modificar horarios y horas trabajadas.",
+      subtitle:isEmployee ? "Iniciará sesión con su código y la contraseña que definas." : "Podrá consultar y modificar las horas trabajadas del equipo.",
       label:"Crear acceso",
       body:group(identity +
         textField("Contraseña inicial","password","",{type:"password",required:true,minlength:12,autocomplete:"new-password",maxlength:72}) +
@@ -2787,7 +2775,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (isEmployee) payload.employee_id = fields.employee_id;
         else payload.email = fields.email;
         await manageAccess(payload);
-        U.accountList = await call("oro_owner_accounts");
+        U.accountList = null;
         return isEmployee ? "Cuenta de empleado creada." : "Cuenta de administrador creada.";
       }
     });
@@ -2811,11 +2799,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   });
   U.actions["cloud-account-revoke"] = trigger => U.dialog({
     title:"Retirar este acceso",subtitle:trigger.dataset.title,
-    body:"<p class=\"dialog-message\">Esta persona ya no podrá entrar en Hotel ORO. Sus horarios se conservarán.</p>",
+    body:"<p class=\"dialog-message\">Esta persona ya no podrá entrar en Hotel ORO. Sus horas se conservarán.</p>",
     label:"Retirar acceso",danger:true,
     onSubmit:async () => {
       await manageAccess({action:"revoke",user_id:trigger.dataset.user});
-      U.accountList = await call("oro_owner_accounts");
+      U.accountList = null;
       return "Acceso retirado.";
     }
   });
@@ -2853,7 +2841,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   const cloudUI = {
     dataTools:() => `<div class="clusters data-limits">
-      <section class="card data-card">${tile("calendar","blue")}<h2>Enlace de horarios</h2><p>Comparte nombres, turnos y horas trabajadas mediante una vista de solo lectura.</p><div class="button-row">${button("Compartir horarios","cloud-share",{glyph:"copy"})}</div></section>
+      <section class="card data-card">${tile("calendar","blue")}<h2>Enlace de horas</h2><p>Comparte las horas registradas del equipo mediante una vista de solo lectura.</p><div class="button-row">${button("Compartir horas","cloud-share",{glyph:"copy"})}</div></section>
       <section class="card data-card">${tile("users","violet")}<h2>Cuentas del equipo</h2><p>Agrega acceso de administrador para las horas o cuentas personales para empleados.</p><div class="button-row">${button("Administrar cuentas","cloud-accounts",{glyph:"users"})}</div></section>
       <section class="card data-card">${tile("shield","mint")}<h2>Tu cuenta</h2><p>Tus registros se guardan en la nube. Puedes usar esta cuenta desde otros dispositivos.</p><div class="button-row">${localSnapshot ? localMigrationButton() : ""}${button("Cerrar sesión","cloud-logout",{glyph:"out"})}</div></section>
     </div>`,
@@ -2877,56 +2865,68 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     });
   }
 
-  function bindPrivatePortal(refresh, setWeek) {
+  const privateLogout = '<button class="btn small" type="button" id="portal-logout">Cerrar sesión</button>';
+
+  function portalError(error) {
+    shell(`<section class="cloud-view"><p class="error" role="alert">${H(error.message)}</p>${privateLogout}</section>`);
+  }
+
+  function bindPrivatePortal({ render, refresh, getWeek, setWeek, canNavigate = () => true }) {
+    function changeWeek(value) {
+      const input = $("#portal-week");
+      if (!O.isDay(value) || value < "1900-01-08" || value > "9999-12-26" || !canNavigate()) {
+        input.value = getWeek();
+        return;
+      }
+      setWeek(O.monday(value));
+      render();
+    }
+
     $("#main").addEventListener("click", event => {
       const button = event.target.closest("[data-portal]");
       if (!button) return;
-      if (button.dataset.portal === "kind") {
-        button.closest("[data-kind-group]").querySelectorAll("[data-portal='kind']").forEach(node =>
-          node.setAttribute("aria-pressed",String(node === button)));
-        document.body.dataset.portalKind = button.dataset.kind;
-        refresh();
-      } else if (button.dataset.portal === "week") {
-        const input = $("#portal-week");
-        input.value = O.addDays(input.value,Number(button.dataset.delta));
-        input.dispatchEvent(new Event("change",{bubbles:true}));
+      if (button.dataset.portal === "week") {
+        changeWeek(O.addDays(getWeek(),Number(button.dataset.delta)));
+        $(`[data-portal="week"][data-delta="${Number(button.dataset.delta)}"]`)?.focus();
       } else if (button.dataset.portal === "today") {
-        $("#portal-week").value = O.today();
-        $("#portal-week").dispatchEvent(new Event("change",{bubbles:true}));
+        changeWeek(O.today());
+        $('[data-portal="today"]')?.focus();
       }
     });
     $("#main").addEventListener("change", event => {
-      if (event.target.id === "portal-week") {
-        if (O.isDay(event.target.value)) event.target.value = O.monday(event.target.value);
-        setWeek(event.target.value);
-        refresh();
-      }
+      if (event.target.id === "portal-week") changeWeek(event.target.value);
     });
     $("#main").addEventListener("click", async event => {
-      if (!event.target.closest("#portal-logout")) return;
-      const {error} = await client.auth.signOut({scope:"local"});
-      if (error) throw new Error("No se pudo cerrar sesión.");
-      location.assign(config.home);
+      const logout = event.target.closest("#portal-logout");
+      if (!logout) return;
+      logout.disabled = true;
+      try {
+        const {error} = await client.auth.signOut({scope:"local"});
+        if (error) throw error;
+        location.assign(config.home);
+      } catch {
+        U.notify("No se pudo cerrar sesión. Inténtalo de nuevo.", true);
+      } finally { logout.disabled = false; }
     });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     setInterval(() => { if (!document.hidden) refresh(); },15000);
   }
 
   function startEmployee(initial) {
+    started = true;
     let current = initial;
     let week = O.monday(O.today());
-    let kind = "plan";
+    let refreshing = false;
     document.title = "Hotel ORO | Mis horas";
     document.body.classList.add("cloud-public");
     function render() {
       const person = current.people[0];
       if (!person) {
-        shell("<section class=\"cloud-view\"><h1>Perfil no disponible</h1><p>Contacta a administración.</p></section>",
-          '<button class="btn small" id="portal-logout" type="button">Cerrar sesión</button>');
+        portalError(new Error("Tu perfil ya no está disponible. Contacta a administración."));
         return;
       }
       const days = Array.from({length:7},(_,index)=>O.addDays(week,index));
-      const items = current.shifts.filter(shift => shift.kind === kind && shift.date >= week && shift.date <= days[6])
+      const items = current.shifts.filter(shift => shift.kind === "work" && shift.date >= week && shift.date <= days[6])
         .sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
       const total = items.reduce((sum,shift)=>sum+O.duration(shift),0);
       const list = items.length ? items.map(shift => "<article class=\"card employee-shift\"><div><strong>" +
@@ -2934,49 +2934,60 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         "</strong><p>" + H(shift.start) + "–" + H(shift.end) + (shift.end < shift.start ? " +1" : "") +
         "</p></div><div class=\"employee-shift-total\"><strong>" + H(O.showHours(O.duration(shift))) +
         "</strong><small>Pausa " + String(shift.pause) + " min</small></div></article>").join("") :
-        empty(kind === "plan" ? "No hay turnos esta semana" : "No hay horas registradas",
+        empty("No hay horas registradas",
           "Prueba con otra semana o consulta a administración.","calendar");
       shell("<section class=\"cloud-view employee-portal\"><div class=\"page-head\"><div>" +
-        badge("Acceso personal","blue","user") + "<h1>Mis horarios y horas</h1><p>" + H(person.name) +
+        badge("Acceso personal","blue","user") + "<h1>Mis horas</h1><p>" + H(person.name) +
         " · Código " + H(person.code) + "</p></div><div class=\"page-actions\"><button class=\"btn small\" type=\"button\" id=\"portal-logout\">Cerrar sesión</button></div></div>" +
-        "<div class=\"tabs\" data-kind-group><button class=\"btn small\" type=\"button\" data-portal=\"kind\" data-kind=\"plan\" aria-pressed=\"" + String(kind==="plan") + "\">Turnos programados</button>" +
-        "<button class=\"btn small\" type=\"button\" data-portal=\"kind\" data-kind=\"work\" aria-pressed=\"" + String(kind==="work") + "\">Horas trabajadas</button></div>" +
         "<section class=\"card\"><div class=\"week-tools\"><div class=\"button-row\"><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"-7\">Anterior</button>" +
         "<button class=\"btn small\" type=\"button\" data-portal=\"today\">Esta semana</button><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"7\">Siguiente</button>" +
         "<strong class=\"week-label\">" + H(showRange(week)) + "</strong></div><label class=\"field employee-week\"><span>Buscar semana</span><input class=\"control\" id=\"portal-week\" type=\"date\" value=\"" + H(week) + "\"></label></div>" +
         "<div class=\"employee-shifts\">" + list + "</div><footer class=\"schedule-footer\">Total semanal: " + H(O.showHours(total)) + "</footer></section></section>");
     }
     async function refresh() {
-      try { current = await call("oro_employee_hours"); render(); }
-      catch (error) { shell("<section class=\"cloud-view\"><p class=\"error\">" + H(error.message) + "</p></section>"); }
+      if (refreshing || document.activeElement?.id === "portal-week") return;
+      refreshing = true;
+      try {
+        const next = await call("oro_employee_hours");
+        if (next.revision === current.revision || document.activeElement?.id === "portal-week") return;
+        current = next;
+        render();
+      } catch (error) {
+        if (error.code === "PT403") {
+          current = {people:[],shifts:[],revision:-1};
+          portalError(error);
+        }
+      } finally { refreshing = false; }
     }
-    shell("");
-    bindPrivatePortal(refresh,value=>{ week=value; });
+    bindPrivatePortal({render,refresh,getWeek:()=>week,setWeek:value=>{week=value;}});
     render();
   }
 
   function startHoursAdmin(initial) {
+    started = true;
     let current = initial;
     let week = O.monday(O.today());
-    let kind = "plan";
     let search = "";
-    document.title = "Hotel ORO | Horarios y horas";
+    let refreshing = false;
+    let saving = false;
+    document.title = "Hotel ORO | Horas";
     document.body.classList.add("cloud-public");
 
-    async function saveHours(shifts) {
+    async function saveHours(shifts, savedShift) {
       const scheduleFields = shifts.map(({id,personId,kind,date,start,end,pause})=>({id,personId,kind,date,start,end,pause}));
       const saved = await call("oro_save_hours",{p_expected_revision:current.revision,p_shifts:scheduleFields});
-      current = await call("oro_hours_state");
-      current.revision = Math.max(Number(current.revision)||0,Number(saved.revision)||0);
+      current = {...current, shifts:scheduleFields, revision:saved.revision, updated_at:saved.updated_at};
+      if (savedShift) week = O.monday(savedShift.date);
       render();
       U.notify("Horas guardadas en Hotel ORO.");
     }
 
     function render() {
       const daySet = Array.from({length:7},(_,index)=>O.addDays(week,index));
-      const roster = current.people.filter(person => [person.name,person.code,person.company].join(" ").toLocaleLowerCase("es").includes(search));
+      const query = O.fold(search);
+      const roster = current.people.filter(person => [person.name,person.code].some(value => O.fold(value).includes(query)));
       const people = roster.map(person=>"<option value=\"" + H(person.id) + "\">" + H(person.name) + " · " + H(person.code) + " · " + H(person.company) + "</option>").join("");
-      const shifts = current.shifts.filter(shift => shift.kind === kind && shift.date >= week && shift.date <= daySet[6] &&
+      const shifts = current.shifts.filter(shift => shift.kind === "work" && shift.date >= week && shift.date <= daySet[6] &&
           roster.some(person => person.id === shift.personId)).sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
       const total = shifts.reduce((sum,shift)=>sum+O.duration(shift),0);
       const rows = shifts.map(shift => {
@@ -2986,63 +2997,104 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           "<input class=\"control\" name=\"start\" type=\"time\" aria-label=\"Entrada\" value=\"" + H(shift.start) + "\" required>" +
           "<input class=\"control\" name=\"end\" type=\"time\" aria-label=\"Salida\" value=\"" + H(shift.end) + "\" required>" +
           "<label class=\"break-input\"><span>Descanso</span><input class=\"control\" name=\"pause\" type=\"number\" min=\"0\" max=\"1439\" value=\"" + H(String(shift.pause)) + "\"></label>" +
-          "<button class=\"btn small\" type=\"submit\">Guardar</button><button class=\"btn small\" type=\"button\" data-hours-delete=\"" + H(shift.id) + "\">Eliminar</button></form></td>" +
+          "<button class=\"btn small\" type=\"submit\">Guardar</button><button class=\"btn small\" type=\"reset\">Restablecer</button><button class=\"btn small\" type=\"button\" data-hours-delete=\"" + H(shift.id) + "\">Eliminar</button></form></td>" +
           "<td>" + H(O.showHours(O.duration(shift))) + "</td></tr>";
       }).join("");
       const content = shifts.length ? "<div class=\"table-wrap hours-table-wrap\"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada · salida · descanso</th><th>Total</th></tr></thead><tbody>" + rows + "</tbody></table></div>" :
-        empty("No hay horarios esta semana","Cambia la semana o registra un turno.","calendar");
-      shell("<section class=\"cloud-view hours-admin\"><div class=\"page-head\"><div>" + badge("Permiso: horarios","blue","calendar") +
-        "<h1>Horarios y horas</h1><p>Esta cuenta solo puede consultar y editar los horarios del equipo.</p></div><div class=\"page-actions\"><button class=\"btn small\" type=\"button\" id=\"portal-logout\">Cerrar sesión</button></div></div>" +
-        "<div class=\"tabs\" data-kind-group><button class=\"btn small\" type=\"button\" data-portal=\"kind\" data-kind=\"plan\" aria-pressed=\"" + String(kind==="plan") + "\">Turnos programados</button>" +
-        "<button class=\"btn small\" type=\"button\" data-portal=\"kind\" data-kind=\"work\" aria-pressed=\"" + String(kind==="work") + "\">Horas trabajadas</button></div>" +
+        empty(query ? "No hay horas con esta búsqueda" : "No hay horas registradas esta semana",query ? "Busca por nombre o código, o cambia de semana." : "Cambia la semana o registra horas.","calendar");
+      shell("<section class=\"cloud-view hours-admin\"><div class=\"page-head\"><div>" +
+        "<h1>Horas</h1><p>Consulta y registra las horas trabajadas del equipo.</p></div><div class=\"page-actions\">" + privateLogout + "</div></div>" +
         "<section class=\"card\"><div class=\"week-tools\"><div class=\"button-row\"><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"-7\">Anterior</button>" +
         "<button class=\"btn small\" type=\"button\" data-portal=\"today\">Esta semana</button><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"7\">Siguiente</button>" +
-        "<strong class=\"week-label\">" + H(showRange(week)) + "</strong></div><div class=\"hours-filters\"><label class=\"field\"><span>Buscar empleado</span><input class=\"control\" id=\"hours-search\" type=\"search\" placeholder=\"Nombre o código\"></label>" +
+        "<strong class=\"week-label\">" + H(showRange(week)) + "</strong></div><div class=\"hours-filters\"><label class=\"field\"><span>Buscar empleado</span><input class=\"control\" id=\"hours-search\" type=\"search\" value=\"" + H(search) + "\" placeholder=\"Nombre o código\"></label>" +
         "<label class=\"field employee-week\"><span>Buscar semana</span><input class=\"control\" id=\"portal-week\" type=\"date\" value=\"" + H(week) + "\"></label></div></div>" +
-        "<details class=\"hours-new\"><summary>Registrar turno u horas</summary><form class=\"hours-create\" id=\"hours-create\"><label class=\"field\"><span>Empleado</span><select class=\"control\" name=\"personId\" required>" + people + "</select></label>" +
+        "<details class=\"hours-new\"><summary>Registrar horas</summary><form class=\"hours-create\" id=\"hours-create\"><label class=\"field\"><span>Empleado</span><select class=\"control\" name=\"personId\" required>" + people + "</select></label>" +
         "<label class=\"field\"><span>Fecha</span><input class=\"control\" name=\"date\" type=\"date\" value=\"" + H(week) + "\" required></label>" +
         "<label class=\"field\"><span>Entrada</span><input class=\"control\" name=\"start\" type=\"time\" value=\"07:00\" required></label>" +
         "<label class=\"field\"><span>Salida</span><input class=\"control\" name=\"end\" type=\"time\" value=\"15:30\" required></label>" +
         "<label class=\"field\"><span>Descanso (minutos)</span><input class=\"control\" name=\"pause\" type=\"number\" min=\"0\" value=\"30\" required></label>" +
-        "<label class=\"field\"><span>Tipo</span><select class=\"control\" name=\"kind\"><option value=\"plan\">Turno programado</option><option value=\"work\">Horas trabajadas</option></select></label>" +
-        "<button class=\"btn primary\" type=\"submit\">Guardar</button></form></details>" + content +
-        "<footer class=\"schedule-footer\">" + shifts.length + " registros · " + H(O.showHours(total)) + (kind==="work" ? " trabajadas" : " programadas") + "</footer></section></section>");
+        "<div class=\"button-row\"><button class=\"btn primary\" type=\"submit\">Guardar</button><button class=\"btn small\" type=\"reset\">Restablecer</button></div></form></details>" + content +
+        "<footer class=\"schedule-footer\">" + shifts.length + " registros · " + H(O.showHours(total)) + " trabajadas</footer></section></section>");
     }
 
-    bindPrivatePortal(render,value=>{ week=value; });
-    $("#main").addEventListener("input",event=>{
-      if(event.target.id!=="hours-search")return;
-      search=event.target.value.trim().toLocaleLowerCase("es");
-      const position=event.target.selectionStart;
-      render();
-      const replacement=$("#hours-search");
-      replacement?.focus();
-      replacement?.setSelectionRange(position,position);
+    const main = $("#main");
+    const editForm = "#hours-create, form[data-hours-edit]";
+    const dirtyForm = form => [...form.elements].some(control => {
+      if (control instanceof HTMLInputElement) return control.value !== control.defaultValue;
+      if (control instanceof HTMLSelectElement) {
+        const original = [...control.options].find(option => option.defaultSelected) || control.options[0];
+        return control.value !== (original?.value || "");
+      }
+      return false;
     });
-    $("#main").addEventListener("submit",async event=>{
-      const form=event.target.closest("form");
-      if (!form || !["hours-create","hours-edit"].some(id=>form.id===id || form.dataset.hoursEdit)) return;
-      event.preventDefault();
-      const values=Object.fromEntries(new FormData(form));
-      const draft={schema:1,people:current.people,products:[],moves:[],shifts:structuredClone(current.shifts),settings:{weeklyMinutes:2400}};
+    const hasEdits = except => [...main.querySelectorAll(editForm)].some(form => form !== except && dirtyForm(form));
+    function canNavigate(except) {
+      if (saving) return false;
+      if (!hasEdits(except)) return true;
+      U.notify("Guarda o restablece los cambios del formulario antes de continuar.",true);
+      return false;
+    }
+    function mayRefresh() {
+      return !saving && !hasEdits() && !main.contains(document.activeElement) && !$(".hours-new")?.open;
+    }
+    async function refresh() {
+      if (refreshing || !mayRefresh()) return;
+      refreshing = true;
       try {
-        if(form.id==="hours-create") {
-          O.setShift(draft,values);
-          week=O.monday(values.date);
-        } else {
-          const record=draft.shifts.find(shift=>shift.id===form.dataset.hoursEdit);
-          if(!record) throw new Error("Este registro ya no está disponible.");
-          O.setShift(draft,{...record,...values,kind:record.kind},record);
-          week=O.monday(values.date);
-        }
-        await saveHours(draft.shifts);
-      } catch(error) { U.notify(error.message,true); }
+        const next = await call("oro_hours_state");
+        if (Number(next.revision) <= Number(current.revision) || !mayRefresh()) return;
+        current = next;
+        render();
+      } catch (error) {
+        if (error.code === "PT403") portalError(error);
+      } finally { refreshing = false; }
+    }
+    async function submitChanges(trigger, changes) {
+      saving = true;
+      trigger.disabled = true;
+      try { await changes(); }
+      catch (error) {
+        if (error.code === "PT403") portalError(error);
+        else U.notify(error.message,true);
+      } finally {
+        saving = false;
+        trigger.disabled = false;
+      }
+    }
+    bindPrivatePortal({render,refresh,getWeek:()=>week,setWeek:value=>{week=value;},canNavigate});
+    main.addEventListener("input",event=>{
+      const searchInput = event.target;
+      if (searchInput.id !== "hours-search") return;
+      if (!canNavigate()) {
+        searchInput.value = search;
+        return;
+      }
+      search = searchInput.value;
+      const { selectionStart, selectionEnd, selectionDirection } = searchInput;
+      render();
+      const replacement = $("#hours-search");
+      replacement.focus();
+      replacement.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
     });
-    $("#main").addEventListener("click",async event=>{
-      const trigger=event.target.closest("[data-hours-delete]");
-      if(!trigger)return;
-      try { await saveHours(current.shifts.filter(shift=>shift.id!==trigger.dataset.hoursDelete)); }
-      catch(error) { U.notify(error.message,true); }
+    main.addEventListener("submit",async event=>{
+      const form = event.target.closest(editForm);
+      if (!form) return;
+      event.preventDefault();
+      if (!canNavigate(form)) return;
+      const values = Object.fromEntries(new FormData(form));
+      await submitChanges(form.querySelector('[type="submit"]'),async () => {
+        const draft = {people:current.people,shifts:structuredClone(current.shifts)};
+        const editing = form.matches("[data-hours-edit]");
+        const record = editing ? draft.shifts.find(shift=>shift.id===form.dataset.hoursEdit) : null;
+        if (editing && !record) throw new Error("Este registro ya no está disponible.");
+        const savedShift = O.setShift(draft,{...record,...values,kind:"work"},record);
+        await saveHours(draft.shifts,savedShift);
+      });
+    });
+    main.addEventListener("click",async event=>{
+      const trigger = event.target.closest("[data-hours-delete]");
+      if (!trigger || !canNavigate()) return;
+      await submitChanges(trigger,() => saveHours(current.shifts.filter(shift=>shift.id!==trigger.dataset.hoursDelete)));
     });
     render();
   }
@@ -3078,8 +3130,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         <h2>${activating ? "Activa tu cuenta" : H(roleName)}</h2>
         <p>${activating ? "Elige el correo y la contraseña que usarás para administrar Hotel ORO." :
           setupComplete === false ? "Ten a mano tu enlace privado de activación para empezar." :
-          employee ? "Consulta solo tus turnos y horas trabajadas con el código que te dio administración." :
-          selectedRole === "admin_hours" ? "Consulta y actualiza los horarios y las horas trabajadas." :
+          employee ? "Consulta tus horas trabajadas con el código que te dio administración." :
+          selectedRole === "admin_hours" ? "Consulta y actualiza las horas trabajadas del equipo." :
           "Inicia sesión para administrar el inventario, el equipo y los horarios."}</p>
         ${activating || setupComplete !== false ? roleTabs + form : message ? `<p class="error" role="alert">${H(message)}</p>` : ""}
       </section>
@@ -3122,6 +3174,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         else if (role === "employee_hours") startEmployee(await call("oro_employee_hours"));
         else throw new Error("Esta cuenta no tiene acceso al sistema.");
       } catch (error) {
+        if (error.code === "PT403") await client.auth.signOut({scope:"local"});
         if (activating && setupComplete) {
           loginView("",error.message);
         } else {
@@ -3134,28 +3187,24 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   function scheduleViewer(connection) {
     const token = location.hash.slice(1);
-    let week = O.monday(O.today()), kind = "plan", current, counter = 0;
-    document.title = "Hotel ORO | Horarios del equipo";
+    let week = O.monday(O.today()), current, counter = 0;
+    document.title = "Hotel ORO | Horas del equipo";
     const admin = `<a class="btn small cloud-admin" href="${H(config.home)}">Página principal</a>`;
     shell(`<section class="cloud-view">
-      <div class="page-head"><div><div class="cloud-view-type">${U.badge("Solo lectura","blue","eye")}</div><h1>Horarios del equipo</h1><p id="shared-updated" aria-live="polite">Consultando Hotel ORO…</p></div></div>
-      <div class="tabs" role="group" aria-label="Tipo de horario">
-        ${button("Turnos programados","view-kind",{style:"small",data:{"data-kind":"plan","aria-pressed":"true"}})}
-        ${button("Horas trabajadas","view-kind",{style:"small",data:{"data-kind":"work","aria-pressed":"false"}})}
-      </div>
+      <div class="page-head"><div><div class="cloud-view-type">${U.badge("Solo lectura","blue","eye")}</div><h1>Horas del equipo</h1><p id="shared-updated" aria-live="polite">Consultando Hotel ORO…</p></div></div>
       <label class="field cloud-search"><span>Buscar empleado</span><input id="shared-person-search" class="control" type="search" autocomplete="off" placeholder="Escribe un nombre"></label>
       <section class="card">
         <div class="week-tools"><div class="button-row">
           ${button("Anterior","view-week",{style:"small",data:{"data-days":-7}})}${button("Esta semana","view-today",{style:"small"})}${button("Siguiente","view-week",{style:"small",data:{"data-days":7}})}
         </div><strong class="week-label" id="shared-week">${H(showRange(week))}</strong></div>
-        <div id="shared-schedule" aria-live="polite"><p class="loading">Cargando los horarios…</p></div>
+        <div id="shared-schedule" aria-live="polite"><p class="loading">Cargando las horas…</p></div>
       </section>
     </section>`,admin);
     const target = $("#shared-schedule");
     const showShift = shift => {
       const minutes = O.duration(shift);
       const next = shift.end < shift.start ? " +1" : "";
-      return `<div class="shift read-shift ${kind === "work" ? "work" : ""}">${H(shift.start)}–${H(shift.end)}${next}<small>${O.showHours(minutes)}${shift.pause ? ` · Pausa ${Number(shift.pause)} min` : ""}</small></div>`;
+      return `<div class="shift read-shift work">${H(shift.start)}–${H(shift.end)}${next}<small>${O.showHours(minutes)}${shift.pause ? ` · Pausa ${Number(shift.pause)} min` : ""}</small></div>`;
     };
     function render() {
       if (!current) return;
@@ -3164,20 +3213,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const byDay = new Map();
       const totals = new Map();
       for (const s of current.shifts) {
-        if (s.kind !== kind || !O.isTime(s.start) || !O.isTime(s.end) || !Number.isInteger(s.pause) || O.duration(s) <= 0) continue;
+        if (s.kind !== "work" || !O.isTime(s.start) || !O.isTime(s.end) || !Number.isInteger(s.pause) || O.duration(s) <= 0) continue;
         const key = s.personId + "|" + s.date;
         if (!byDay.has(key)) byDay.set(key,[]);
         byDay.get(key).push(s);
         totals.set(s.personId, (totals.get(s.personId) || 0) + O.duration(s));
       }
-      const query = $("#shared-person-search").value.trim().toLocaleLowerCase("es");
-      const staff = current.people.filter(person => person.name.toLocaleLowerCase("es").includes(query));
+      const query = O.fold($("#shared-person-search").value);
+      const staff = current.people.filter(person => O.fold(person.name).includes(query));
       $("#shared-week").textContent = showRange(monday);
       const last = new Date(current.updated_at);
       if (Number.isFinite(last.getTime())) $("#shared-updated").textContent = "Última actualización " + portalTime.format(last);
       if (!staff.length) {
-        target.innerHTML = empty(query ? "No hay empleados con ese nombre" : "Aún no hay horarios para esta semana",
-          query ? "Prueba con otra búsqueda." : "Cuando se guarden los horarios aparecerán aquí.","calendar");
+        target.innerHTML = empty(query ? "No hay empleados con ese nombre" : "Aún no hay horas para esta semana",
+          query ? "Prueba con otra búsqueda." : "Cuando se guarden las horas aparecerán aquí.","calendar");
         return;
       }
       const heading = dates.map(day => `<th scope="col">${H(prettify(date(day,"weekday")))}<span class="day-date">${H(date(day,"date"))}</span></th>`).join("");
@@ -3190,15 +3239,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           const entries = byDay.get(person.id+"|"+day);
           return entries ? `<div class="cloud-mobile-day"><strong>${H(prettify(date(day,"day")))}</strong><div>${entries.map(showShift).join("")}</div></div>` : "";
         }).join("") || '<p class="subtle">Sin registros esta semana.</p>'}</section>`).join("");
-      target.innerHTML = `<div class="schedule-desktop"><div class="table-wrap" role="region" aria-label="Horario semanal" tabindex="0"><table class="schedule-grid read-grid">
+      const visibleTotal = staff.reduce((sum,person)=>sum+(totals.get(person.id)||0),0);
+      target.innerHTML = `<div class="schedule-desktop"><div class="table-wrap" role="region" aria-label="Horas de la semana" tabindex="0"><table class="schedule-grid read-grid">
         <thead><tr><th scope="col">Empleado</th>${heading}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
-        </div></div><div class="schedule-mobile">${cards}</div><footer class="schedule-footer">${O.showHours([...totals.values()].reduce((sum,value)=>sum+value,0))} ${kind === "work" ? "trabajadas" : "programadas"} en total</footer>`;
+        </div></div><div class="schedule-mobile">${cards}</div><footer class="schedule-footer">${O.showHours(visibleTotal)} trabajadas en total</footer>`;
     }
     async function refresh() {
       const id = ++counter;
       if (!tokenFormat.test(token)) {
-        target.innerHTML = empty("Enlace de horarios incompleto","Pide a la administración de Hotel ORO el enlace vigente.","calendar");
-        $("#shared-updated").textContent = "Consulta de horarios";
+        target.innerHTML = empty("Enlace de horas incompleto","Pide a la administración de Hotel ORO el enlace vigente.","calendar");
+        $("#shared-updated").textContent = "Consulta de horas";
         return;
       }
       try {
@@ -3210,7 +3260,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (id !== counter) return;
         current = null;
         target.innerHTML = empty(error.message,"Puedes volver a abrir este enlace en unos momentos.", "warning");
-        $("#shared-updated").textContent = "Consulta de horarios";
+        $("#shared-updated").textContent = "Consulta de horas";
       }
     }
     function changeWeek(value) {
@@ -3218,18 +3268,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       week = value;
       current = null;
       $("#shared-week").textContent = showRange(week);
-      target.innerHTML = '<p class="loading">Cargando los horarios…</p>';
+      target.innerHTML = '<p class="loading">Cargando las horas…</p>';
       refresh();
     }
     $("#main").addEventListener("click", event => {
       const control = event.target.closest("[data-action]");
       if (control?.dataset.action === "view-week") changeWeek(O.addDays(week,Number(control.dataset.days)));
       else if (control?.dataset.action === "view-today") changeWeek(O.monday(O.today()));
-      else if (control?.dataset.action === "view-kind") {
-        kind = control.dataset.kind;
-        document.querySelectorAll("[data-action='view-kind']").forEach(node => node.setAttribute("aria-pressed",String(node === control)));
-        render();
-      }
     });
     $("#shared-person-search").addEventListener("input", render);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -3264,7 +3309,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         catch (error) {
           if (started) throw error;
-          if (error.message.includes("administración")) await client.auth.signOut({scope:"local"});
+          if (error.code === "PT403") await client.auth.signOut({scope:"local"});
           loginView(proof,error.message);
           return;
         }

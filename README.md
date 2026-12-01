@@ -1,18 +1,18 @@
 # Hotel ORO
 
-Portal en vivo para inventario, empleados, horarios, horas y transacciones.
+Portal en vivo para inventario, empleados, horas y transacciones.
 
 ## Usar
 
 Abre https://noelagm.github.io/Hotel-Oro-System/ e inicia sesión con tu cuenta principal.
 
-- **Turno predeterminado:** 7:00 a. m.–3:30 p. m. con 30 minutos de descanso.
+- **Horas:** registra entrada, salida y descanso. Busca por nombre o código. El horario predeterminado es de 7:00 a. m. a 3:30 p. m. con 30 minutos de descanso.
 - **Perfiles:** APS y WILL con sus códigos numéricos.
-- **Administrador:** solo puede consultar y modificar horarios y horas trabajadas.
-- **Empleado:** entra con su código y su contraseña; solo consulta sus propios horarios y horas.
+- **Administrador:** solo puede consultar y modificar las horas registradas.
+- **Empleado:** entra con su código y su contraseña para consultar sus horas.
 - **Enlace compartido:** vista pública de solo lectura con búsqueda por nombre. El dueño puede desactivar el enlace.
 - **Inventario:** productos, entradas, salidas, préstamos, devoluciones e historial.
-- **Guardado:** los registros de producción están en Supabase. El HTML público solo contiene el código del portal y una clave publicable del proyecto; no contiene credenciales de administración.
+- **Guardado:** los registros están en Supabase. Los respaldos JSON conservan las planificaciones anteriores.
 
 ## Desplegar los cambios
 
