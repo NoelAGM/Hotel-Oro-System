@@ -2889,10 +2889,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       } else if (button.dataset.portal === "week") {
         const input = $("#portal-week");
         input.value = O.addDays(input.value,Number(button.dataset.delta));
-        input.dispatchEvent(new Event("change"));
+        input.dispatchEvent(new Event("change",{bubbles:true}));
       } else if (button.dataset.portal === "today") {
         $("#portal-week").value = O.today();
-        $("#portal-week").dispatchEvent(new Event("change"));
+        $("#portal-week").dispatchEvent(new Event("change",{bubbles:true}));
       }
     });
     $("#main").addEventListener("change", event => {
