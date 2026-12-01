@@ -1,0 +1,8 @@
+project_id = "nfnslqmmyvztgosdjots"
+
+[functions.oro-owner-activation]
+verify_jwt = false
+
+[functions.oro-manage-access]
+verify_jwt = false
+
