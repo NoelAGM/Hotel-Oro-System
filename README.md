@@ -6,7 +6,7 @@ Portal en vivo para inventario, empleados, horarios, horas y transacciones.
 
 Abre https://noelagm.github.io/Hotel-Oro-System/ e inicia sesión con tu cuenta principal.
 
-- **Turno predeterminado:** 7:00 a. m.–3:30 p. m. con 3 minutos de descanso.
+- **Turno predeterminado:** 7:00 a. m.–3:30 p. m. con 30 minutos de descanso.
 - **Perfiles:** APS y WILL con sus códigos numéricos.
 - **Administrador:** solo puede consultar y modificar horarios y horas trabajadas.
 - **Empleado:** entra con su código y su contraseña; solo consulta sus propios horarios y horas.

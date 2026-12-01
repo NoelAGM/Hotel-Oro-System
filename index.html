@@ -420,7 +420,7 @@ body.cloud-public .main { max-width: 1360px; padding-top: clamp(24px,5vw,76px); 
 .cloud-auth-form .btn { width: 100%; margin-top: 4px; }
 .cloud-role-tabs, .hours-filters, .hours-edit, .employee-shift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cloud-role-tabs { margin: 18px 0 0; }
-.cloud-role-tabs [aria-pressed="true"], .tabs [aria-pressed="true"] { border-color: var(--primary); background: #eff4ff; color: var(--primary); }
+.cloud-role-tabs [aria-pressed="true"], .tabs [aria-pressed="true"] { border-color: var(--brand); background: #eff4ff; color: var(--brand); }
 .hours-filters { justify-content: flex-end; }
 .hours-filters .field, .employee-week { min-width: 170px; }
 .hours-new { margin: 14px 0 20px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; }
@@ -2307,7 +2307,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       demoHint:true, extra:extras,
       body:group(field("Empleado",fieldSelect("personId",[["","Selecciona un empleado"],...entries],personId,{required:true,"data-autofocus":true}),{full:true}) +
         dayField("Fecha","date",day,{required:true}) +
-        textField("Descanso (minutos)","pause",original?.pause ?? 3,{type:"number",min:0,max:1439,step:1}) +
+        textField("Descanso (minutos)","pause",original?.pause ?? 30,{type:"number",min:0,max:1439,step:1}) +
         timeInput("Entrada","start",original?.start || "07:00") + timeInput("Salida","end",original?.end || "15:30") +
         `<p id="shift-hint" class="section-hint full" aria-live="polite"></p>` + comment("Notas","note",original?.note)),
       onSubmit:async fields => {
@@ -2964,7 +2964,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     document.body.classList.add("cloud-public");
 
     async function saveHours(shifts) {
-      const saved = await call("oro_save_hours",{p_expected_revision:current.revision,p_shifts:shifts});
+      const scheduleFields = shifts.map(({id,personId,kind,date,start,end,pause})=>({id,personId,kind,date,start,end,pause}));
+      const saved = await call("oro_save_hours",{p_expected_revision:current.revision,p_shifts:scheduleFields});
       current = await call("oro_hours_state");
       current.revision = Math.max(Number(current.revision)||0,Number(saved.revision)||0);
       render();
@@ -3002,7 +3003,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         "<label class=\"field\"><span>Fecha</span><input class=\"control\" name=\"date\" type=\"date\" value=\"" + H(week) + "\" required></label>" +
         "<label class=\"field\"><span>Entrada</span><input class=\"control\" name=\"start\" type=\"time\" value=\"07:00\" required></label>" +
         "<label class=\"field\"><span>Salida</span><input class=\"control\" name=\"end\" type=\"time\" value=\"15:30\" required></label>" +
-        "<label class=\"field\"><span>Descanso (minutos)</span><input class=\"control\" name=\"pause\" type=\"number\" min=\"0\" value=\"3\" required></label>" +
+        "<label class=\"field\"><span>Descanso (minutos)</span><input class=\"control\" name=\"pause\" type=\"number\" min=\"0\" value=\"30\" required></label>" +
         "<label class=\"field\"><span>Tipo</span><select class=\"control\" name=\"kind\"><option value=\"plan\">Turno programado</option><option value=\"work\">Horas trabajadas</option></select></label>" +
         "<button class=\"btn primary\" type=\"submit\">Guardar</button></form></details>" + content +
         "<footer class=\"schedule-footer\">" + shifts.length + " registros · " + H(O.showHours(total)) + (kind==="work" ? " trabajadas" : " programadas") + "</footer></section></section>");
