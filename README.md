@@ -14,7 +14,7 @@ Use the [Hotel ORO operations portal](https://noelagm.github.io/Hotel-Oro-System
 
 To add a sign-in name or phone, open **Employees**, edit that person's profile, and fill **Login username**, **Login phone**, or **Login email**. A unique full name also works. Phone sign-in uses the account password; it does not send a text message.
 
-Create team logins under **Data and backups → Team accounts → Manage accounts**. Search the list by name, code, username, phone, or email; filter it by role. Supervisor, Administrator, and Employee accounts use an Employee profile. A Viewer may have a profile or a separate username, phone, or email. An account email is optional when another sign-in identifier is available. Existing account emails still work. For an older Supervisor or Administrator account, use **Link employee profile** in Team accounts. For your Owner account, select your own profile under **Data and backups → My sign-in profile**. Your existing Owner email keeps working.
+Create team logins under **Data and backups → Team accounts → Manage accounts**. The Owner appears there as the primary account. Search the list by name, code, username, phone, or email; filter it by role. Supervisor, Administrator, and Employee accounts use an Employee profile. A Viewer may have a profile or a separate username, phone, or email. An account email is optional when another sign-in identifier is available. Existing account emails still work. For an older Supervisor or Administrator account, use **Link employee profile** in Team accounts. For your Owner account, select your own profile under **Data and backups → My sign-in profile**. Your existing Owner email keeps working.
 
 ## Workflows
 

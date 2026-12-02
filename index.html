@@ -3435,28 +3435,28 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   async function showAccounts() {
     const accounts = U.accountList || [];
     const owner = U.canEdit("owner");
-    const labels = {admin_hours:"Supervisor",administrator:"Administrator",viewer:"Viewer",employee_hours:"Employee"};
+    const labels = {owner:"Owner",admin_hours:"Supervisor",administrator:"Administrator",viewer:"Viewer",employee_hours:"Employee"};
     const rows = accounts.map(account => {
       const employee = account.role === "employee_hours";
       const profile = U.state.people.find(person => person.id === account.employee_id);
       const title = profile ? profile.name + " · Code " + profile.code : String(account.username || account.phone || account.email || "Account");
-      const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,employee ? profile.code : "",profile.name].filter(Boolean).join(" · ") :
+      const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,account.role==="owner"?account.email:"",employee ? profile.code : "",profile.name].filter(Boolean).join(" · ") :
         [account.username,account.phone,!account.username&&!account.phone?account.email:""].filter(Boolean).join(" · ");
       const searchable = [title,signIn,labels[account.role]||account.role].join(" ");
       return '<tr data-account-row data-role="' + H(account.role) + '" data-search="' + H(O.fold(searchable)) + '"><td>' + H(labels[account.role] || account.role) + "</td><td>" + H(title) +
         "</td><td>" + H(signIn) + "</td><td>" +
-        (owner ? button("Change password","cloud-account-reset",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) + " " +
+        (account.role==="owner" ? "Primary account" : owner ? button("Change password","cloud-account-reset",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) + " " +
         (!profile && !employee ? button("Link employee profile","cloud-account-link",{style:"small",data:{"data-user":account.user_id}}) + " " : "") +
         button("Revoke access","cloud-account-revoke",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) : "View only") + "</td></tr>";
     }).join("");
     const body = rows ? '<div class="account-tools"><label class="field"><span>Find an account</span><input class="control" id="account-search" type="search" placeholder="Name, code, username, phone, or email" autocomplete="off"></label>' +
-      '<label class="field"><span>Role</span><select class="control" id="account-role"><option value="">All roles</option><option value="administrator">Administrator</option><option value="admin_hours">Supervisor</option><option value="viewer">Viewer</option><option value="employee_hours">Employee</option></select></label>' +
+      '<label class="field"><span>Role</span><select class="control" id="account-role"><option value="">All roles</option><option value="owner">Owner</option><option value="administrator">Administrator</option><option value="admin_hours">Supervisor</option><option value="viewer">Viewer</option><option value="employee_hours">Employee</option></select></label>' +
       '<p class="account-count" id="account-count">' + accounts.length + ' accounts</p></div>' +
       '<div class="table-wrap account-table"><table><thead><tr><th>Role</th><th>Account</th><th>Login ID</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="section-hint" id="account-empty" hidden>No accounts match these filters.</p>' :
       "<p class=\"dialog-message\">There are no team accounts yet.</p>";
     U.dialog({title:"Team accounts",
-      subtitle:"Use a linked profile's username, phone, email, or unique full name. Employees can also use their code.",
+      subtitle:"Find Owner, Administrator, Supervisor, Viewer, and Employee access in one place.",
       className:"account-dialog",body, extra:owner ? button("Create Supervisor","cloud-account-supervisor",{style:"primary"}) +
         button("Create Administrator","cloud-account-admin",{style:"small"}) +
         button("Create Viewer","cloud-account-viewer",{style:"small"}) +
@@ -3629,7 +3629,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     loadAudit:(filter,before)=>call("oro_owner_audit",{p_filter:filter,p_before:before||null,p_limit:60}),
     dataTools:() => `<div class="clusters data-limits">
       <section class="card data-card">${tile("calendar","blue")}<h2>Hours link</h2><p>${U.canEdit("owner") ? "Give your team a read-only link to recorded hours." : "The owner controls the shared hours link."}</p><div class="button-row">${U.canEdit("owner") ? button("Share hours","cloud-share",{glyph:"copy"}) : ""}</div></section>
-      <section class="card data-card">${tile("users","violet")}<h2>Team accounts</h2><p>Review Administrator, Supervisor, Viewer, and Employee access.</p><div class="button-row">${button(U.canEdit("owner") ? "Manage accounts" : "View access","cloud-accounts",{glyph:"users"})}${U.canEdit("owner") ? button("My sign-in profile","cloud-owner-profile",{glyph:"user"}) : ""}</div></section>
+      <section class="card data-card">${tile("users","violet")}<h2>Team accounts</h2><p>Review Owner, Administrator, Supervisor, Viewer, and Employee access.</p><div class="button-row">${button(U.canEdit("owner") ? "Manage accounts" : "View access","cloud-accounts",{glyph:"users"})}${U.canEdit("owner") ? button("My sign-in profile","cloud-owner-profile",{glyph:"user"}) : ""}</div></section>
       <section class="card data-card">${tile("shield","mint")}<h2>Your account</h2><p>Your records are saved in the cloud and available from other devices.</p><div class="button-row">${localSnapshot ? localMigrationButton() : ""}${button("Sign out","cloud-logout",{glyph:"out"})}</div></section>
       ${U.canViewAudit() ? `<section class="card data-card">${tile("shield","blue")}<h2>Change history</h2><p>See who edited records and review every signed-paper import.</p><div class="button-row">${button("All changes","audit-open",{glyph:"clock"})}${button("Paper imports","audit-open",{glyph:"upload",data:{"data-filter":"paper"}})}</div></section>` : ""}
     </div>`,
