@@ -51,22 +51,17 @@ Deno.serve(async (request: Request) => {
     if (typeof password !== "string" || new TextEncoder().encode(password).length > 72 || password.length < 12) {
       return reply(400, "Use a password between 12 and 72 bytes long.");
     }
-    let email: string;
-    let employeeId: string | null = null;
-    if (role === "admin_hours" || role === "administrator") {
-      email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return reply(400, "Enter a valid email address.");
-      }
-    } else if (role === "employee_hours") {
-      if (typeof input.employee_id !== "string") return reply(400, "Select an employee profile.");
-      const snapshot = await userClient.rpc("oro_owner_state");
-      if (snapshot.error) return reply(401, "Sign in again with the owner account.");
-      const person = snapshot.data?.state?.people?.find((entry: { id?: string }) => entry.id === input.employee_id);
-      if (!person?.active || !/^[0-9]+$/.test(String(person.code))) return reply(400, "This employee needs an active profile and a numeric code.");
-      employeeId = person.id;
-      email = `oro-empleado-${person.code}@staff.hoteloro.invalid`;
-    } else return reply(400, "Select a valid role.");
+    if (!["admin_hours","administrator","employee_hours"].includes(String(role))) return reply(400, "Select a valid role.");
+    if (typeof input.employee_id !== "string") return reply(400, "Select an employee profile.");
+    const snapshot = await userClient.rpc("oro_owner_state");
+    if (snapshot.error) return reply(401, "Sign in again with the owner account.");
+    const person = snapshot.data?.state?.people?.find((entry: { id?: string; active?: boolean; code?: string; loginEmail?: string; loginUsername?: string; loginPhone?: string }) => entry.id === input.employee_id);
+    if (!person?.active || !/^[0-9]+$/.test(String(person.code))) return reply(400, "Choose an active employee profile with a numeric code.");
+    const employeeId = person.id;
+    const supplied = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const email = role === "employee_hours" ? `oro-empleado-${person.code}@staff.hoteloro.invalid` :
+      supplied || person.loginEmail || `oro-staff-${crypto.randomUUID()}@staff.hoteloro.invalid`;
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, "Enter a valid email address.");
 
     const created = await service.auth.admin.createUser({
       email, password, email_confirm: true, user_metadata: { oro_role: role },
@@ -106,6 +101,17 @@ Deno.serve(async (request: Request) => {
       : "Could not assign the role.");
   }
 
+  if (action === "link") {
+    const userId = typeof input.user_id === "string" ? input.user_id : "";
+    const employeeId = typeof input.employee_id === "string" ? input.employee_id : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(userId) || !employeeId) return reply(400, "Select an account and employee profile.");
+    const linked = await service.rpc("oro_service_link_account", {
+      p_owner_id: ownerId, p_user_id: userId, p_employee_id: employeeId,
+    });
+    if (linked.error || linked.data !== true) return reply(409, "This profile is unavailable or already linked to an account.");
+    return reply(200);
+  }
+
   if (action === "reset" || action === "revoke") {
     const userId = typeof input.user_id === "string" ? input.user_id : "";
     if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(userId)) return reply(400, "Select a valid account.");
@@ -126,4 +132,3 @@ Deno.serve(async (request: Request) => {
   }
   return reply(400, "The account action is invalid.");
 });
-

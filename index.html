@@ -228,6 +228,40 @@ textarea.control { resize: vertical; min-height: 80px; }
 .report-toolbar .field { min-width: 125px; }
 .report-content { display: grid; gap: 10px; margin-top: 16px; }
 .report-content h2 { margin: 4px 0 0; font-size: 1rem; }
+.report-layout { display: grid; grid-template-columns: minmax(235px,285px) minmax(0,1fr); gap: 20px; align-items: start; }
+.report-controls { padding: 20px; display: grid; gap: 15px; }
+.report-controls > h2 { font-size: 1.05rem; }
+.report-controls .field,.report-controls .control,.report-controls .search { width: 100%; }
+.report-controls .search { max-width: none; }
+.report-dates { display: grid; gap: 10px; }
+.report-options { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.report-options legend { padding: 0 4px; font-weight: 650; font-size: .85rem; }
+.report-option,.report-select { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: .85rem; }
+.report-option input,.report-select input { accent-color: #2955c9; }
+.report-preview { min-width: 0; }
+.report-sheet { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 35px #1b34531a; padding: 28px; color: #1a2440; }
+.report-brand { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2448a6; padding-bottom: 14px; color: #2448a6; letter-spacing: .12em; font-size: .75rem; }
+.report-brand strong { font-size: 1rem; letter-spacing: .04em; }
+.report-title { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 22px; }
+.report-title h2 { font-size: clamp(1.5rem,2.3vw,2.1rem); letter-spacing: -.04em; }
+.report-title p,.report-description { color: #64728c; }
+.report-title .eyebrow { color: #2448a6; font-size: .7rem; font-weight: 800; letter-spacing: .16em; }
+.report-mark { width: 48px; height: 48px; border-radius: 12px; background: #e9efff; display: grid; place-items: center; color: #2448a6; font-weight: 800; }
+.report-description { margin: 8px 0 20px; font-size: .85rem; }
+.report-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 24px; }
+.report-metrics > div { border: 1px solid #dfe8f8; background: #f5f8fe; padding: 14px; border-radius: 10px; }
+.report-metrics span,.report-metrics strong { display: block; }
+.report-metrics span { color: #687997; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+.report-metrics strong { font-size: 1.6rem; color: #1b3b8a; margin-top: 3px; }
+.report-sheet h3 { font-size: .98rem; margin: 22px 0 9px; }
+.report-sheet table { font-size: .82rem; }
+.report-sheet th { background: #edf3ff; color: #244278; }
+.report-sheet td,.report-sheet th { padding: 8px 9px; }
+.report-omitted { opacity: .45; }
+.report-no-data { padding: 18px; color: #67758d; }
+.report-footer { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #dfe8f8; margin-top: 28px; padding-top: 12px; color: #7a879d; font-size: .72rem; }
+@media (max-width: 960px) { .report-layout { grid-template-columns: 1fr; } .report-controls { grid-template-columns: repeat(2,minmax(0,1fr)); } .report-controls h2,.report-controls .report-options,.report-controls .section-hint { grid-column: 1/-1; } }
+@media (max-width: 600px) { .report-controls { grid-template-columns: 1fr; } .report-sheet { padding: 18px; } .report-metrics { gap: 5px; } .report-metrics > div { padding: 9px; } .report-metrics strong { font-size: 1.1rem; } .report-brand { font-size: .6rem; } .report-sheet table { font-size: .7rem; } }
 .bulk-select { display: grid; gap: 9px; }
 .bulk-list { display: grid; gap: 0; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .bulk-list label { display: flex; gap: 9px; align-items: center; padding: 7px 10px; cursor: pointer; }
@@ -406,7 +440,17 @@ body:has(.dialog[open]) { overflow: hidden; }
   .schedule-grid td:first-child, .schedule-grid td:last-child { padding-inline: 4px; }
   .schedule-grid tr { break-inside: avoid; }
   @page { size: landscape; margin: 13mm; }
+  .main:has(.report-sheet) > .page-head,.report-controls { display: none !important; }
+  .report-layout { display: block; }
+  .report-sheet { page: hotelReport; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  .report-sheet .table-wrap { overflow: visible; }
+  .report-sheet tr { break-inside: avoid; }
+  .report-sheet .report-omitted { display: none; }
+  .report-sheet table:has(.report-select) th:first-child,
+  .report-sheet table:has(.report-select) td:first-child { display: none; }
+  .report-metrics > div,.report-brand { print-color-adjust: exact; }
 }
+@page hotelReport { size: A4 portrait; margin: 12mm; }
 
 body.cloud-public .sidebar, body.cloud-public .mobile-overlay { display: none !important; }
 body.cloud-public .workspace { margin-left: 0; }
@@ -962,10 +1006,24 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const code = required(fields.code, "Employee code", 55);
     const name = required(fields.name, "Full name", 130);
     requireCondition(!state.people.some(p => fold(p.code) === fold(code) && p.id !== expected?.id), "An employee already uses this code.");
+    const loginUsername = text(fields.loginUsername, 32).toLowerCase();
+    const loginPhone = text(fields.loginPhone, 24);
+    const loginEmail = text(fields.loginEmail, 254).toLowerCase();
+    requireCondition(!loginUsername || /^[a-z][a-z0-9._-]{2,31}$/.test(loginUsername), "Use a username of 3–32 letters, numbers, dots, dashes, or underscores.");
+    const digits = loginPhone.replace(/\D/g, "");
+    requireCondition(!loginPhone || (/^[+()\d\s.-]{7,24}$/.test(loginPhone) && digits.length >= 7 && digits.length <= 15), "Enter a valid phone number with 7–15 digits.");
+    requireCondition(!loginEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail), "Enter a valid login email address.");
+    const phoneKey = value => { const numbers = String(value || "").replace(/\D/g, ""); return numbers.length === 10 ? "1" + numbers : numbers; };
+    requireCondition(!state.people.some(p => p.id !== expected?.id &&
+      ((loginUsername && p.loginUsername?.toLowerCase() === loginUsername) ||
+       (digits && phoneKey(p.loginPhone) === phoneKey(loginPhone)) ||
+       (loginEmail && p.loginEmail?.toLowerCase() === loginEmail))),
+      "Another employee already uses this username, phone, or login email.");
     const person = {
       id: expected?.id ?? id(), code, name, company: text(fields.company, 110), role: text(fields.role, 110),
       contact: text(fields.contact, 120), supervisor: text(fields.supervisor, 110),
-      skills: text(fields.skills, 900), notes: text(fields.notes, 1500), active: fields.active !== false
+      skills: text(fields.skills, 900), notes: text(fields.notes, 1500), active: fields.active !== false,
+      loginUsername, loginPhone, loginEmail
     };
     replaceRecord(state.people, person, expected);
     return person;
@@ -1049,9 +1107,12 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     requireCondition([state.products, state.people, state.moves, state.shifts].every(list => list.length <= 50000 && list.every(row => row && typeof row === "object")), "The backup contains an unexpected record type.");
     const ids = new Set();
     const checkFields = (row, fields) => fields.every(field => typeof row[field] === "string" && row[field].length <= 1500);
+    for (const person of state.people) {
+      for (const key of ["loginUsername","loginPhone","loginEmail"]) if (person[key] === undefined) person[key] = "";
+    }
     for (const [list, labels, label] of [
       [state.products, ["code", "name", "category", "owner", "unit", "location", "notes"], "inventario"],
-      [state.people, ["code", "name", "company", "role", "contact", "supervisor", "skills", "notes"], "empleados"]
+      [state.people, ["code", "name", "company", "role", "contact", "supervisor", "skills", "notes", "loginUsername", "loginPhone", "loginEmail"], "employees"]
     ]) {
       const codes = new Set();
       for (const row of list) {
@@ -1652,7 +1713,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     "record-delete":"owner","choose-excel":"owner","choose-backup":"owner","start-demo":"owner","start-live":"owner",
     "cloud-share":"owner","cloud-create":"owner","cloud-copy":"owner","cloud-revoke":"owner",
     "cloud-account-admin":"owner","cloud-account-supervisor":"owner","cloud-account-employee":"owner",
-    "cloud-account-reset":"owner","cloud-account-revoke":"owner","cloud-local-import":"owner","cloud-local-backup":"owner"
+    "cloud-account-reset":"owner","cloud-account-revoke":"owner","cloud-account-link":"owner",
+    "cloud-owner-profile":"owner","cloud-local-import":"owner","cloud-local-backup":"owner"
   };
 
   const mobile = matchMedia("(max-width: 800px)");
@@ -1865,6 +1927,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       const target = event.target;
       if (target.matches('[data-filter]:not(input[type="search"])')) filterChange(target);
       U.onChange?.(target);
+      U.reportChange?.(target);
     });
     document.addEventListener("submit", async event => {
       if (event.target.id !== "dialog-form") {
@@ -1931,7 +1994,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   const newMove = label => U.canEdit("inventory") ? button(label || "New transaction", "move-form", { glyph:"plus", style:"primary" }) : "";
   const newPerson = label => U.canEdit("employees") ? button(label || "New employee", "person-form", { glyph:"plus", style:"primary" }) : "";
   const newShift = () => button("Log hours", "shift-form", { glyph:"plus", style:"primary" });
-  const exportBtn = section => button("Export to Excel", "export", { glyph:"in", data:{ "data-section":section } });
+  const exportBtn = () => "";
   const clearButton = () => button("Clear filters", "clear-filters", { style:"text-btn small" });
 
   function qtyCell(move) {
@@ -2126,7 +2189,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     return heading("Data and backups","Import Hotel ORO worksheets and keep a copy of your records.") +
       `<div class="clusters">
       <section class="card data-card">${tile("upload","blue")}<h2>Import from Excel</h2><p>Import the operations workbook, inventory catalog, or Hotel ORO hours sheets. Preview changes before saving.</p><div class="button-row">${U.canEdit("owner") ? button("Select file","choose-excel",{style:"primary"}) : ""}${button("Download template","template",{glyph:"in"})}</div><input type="file" hidden id="excel-input" accept=".xlsx,.xlsm,.csv"></section>
-      <section class="card data-card">${tile("file","mint")}<h2>Download reports</h2><p>Open inventory, transactions, outstanding loans, employees, and hours in Excel.</p><div class="button-row">${button("Export everything to Excel","export",{glyph:"in",data:{"data-section":"all"}})}</div></section>
+      <section class="card data-card">${tile("file","mint")}<h2>Visual reports</h2><p>Build a daily employee image, hours summary, or transaction log, then save a PDF.</p><div class="button-row">${routeLink("Open Reports","reportes","btn primary")}</div></section>
       </div><div class="clusters">
       <section class="card data-card">${tile("data","violet")}<h2>Backup</h2><p>Download a JSON backup of your history and settings. ${U.cloud ? "You can restore it to your account." : "You can restore it in another browser."}</p><div class="button-row">${button("Download backup","backup",{glyph:"in"})}${U.canEdit("owner") ? button("Restore backup","choose-backup",{glyph:"upload"}) : ""}</div><input type="file" hidden id="backup-input" accept=".json,application/json"></section>
       <section class="card data-card">${tile("sliders","amber")}<h2>Hours settings</h2><p>Set the weekly threshold used to calculate overtime in the hours view.</p><form class="setting" id="settings-form">${field("Regular hours per week",input("weekly",U.state.settings.weeklyMinutes/60,{type:"number",min:1,max:168,step:.25,required:true,readonly:!U.canEdit("owner")}))}${U.canEdit("owner") ? button("Save settings",null,{type:"submit"}) : ""}</form></section>
@@ -2219,7 +2282,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         textField("Employee code","code",p.code || nextCode,{required:true,maxlength:55,placeholder:"2"}) +
         textField("Company","company",p.company,{maxlength:110,list:"list-companies"}) +
         textField("Job title or responsibilities","role",p.role,{maxlength:110}) +
-        textField("Phone or contact information","contact",p.contact,{maxlength:120}) +
+        textField("Contact notes","contact",p.contact,{maxlength:120}) +
+        textField("Login username","loginUsername",p.loginUsername,{maxlength:32,autocomplete:"off",placeholder:"e.g. noel.garayua"}) +
+        textField("Login phone","loginPhone",p.loginPhone,{type:"tel",maxlength:24,autocomplete:"tel",placeholder:"e.g. 787 555 0123"}) +
+        textField("Login email (optional)","loginEmail",p.loginEmail,{type:"email",maxlength:254,autocomplete:"email"}) +
         textField("Supervisor","supervisor",p.supervisor,{maxlength:110,list:"list-supervisors"}) +
         status(record) + comment("Skills","skills",p.skills,{maxlength:900}) + comment("Notes","notes",p.notes)) +
         datalist("list-companies",["Hotel ORO",...U.state.people.map(person=>person.company)]) +
@@ -2237,7 +2303,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const loans = U.model.pending.filter(l => l.move.personId === person.id).length;
     dialog({
       title:person.name, subtitle:person.code,
-      body:props([["Company",person.company],["Job title or responsibilities",person.role],["Contact",person.contact],["Supervisor",person.supervisor],
+      body:props([["Company",person.company],["Job title or responsibilities",person.role],["Contact",person.contact],
+        ["Login username",person.loginUsername],["Login phone",person.loginPhone],["Login email",person.loginEmail],["Supervisor",person.supervisor],
         ["Status",employeeStatus(person),false,true],["Outstanding loans",String(loans)],["Skills",person.skills,true],["Notes",person.notes,true]]),
       extra:button("Edit profile","person-form",{glyph:"edit",style:"small",data:{"data-id":person.id}}) + U.removalButton("person",person) +
         button("View hours","employee-schedule",{style:"small",data:{"data-id":person.id}}) +
@@ -2616,102 +2683,119 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 <script>
 (() => {
   "use strict";
-
   const U = globalThis.OroUI;
-  const { O, H, button, empty, date, field, input, filterSelect, search, heading, matches, table, distinct } = U;
-  const rows = items => items.map(values =>
-    '<tr>' + values.map(value => '<td>' + H(value) + '</td>').join('') + '</tr>').join('');
-  const excelHours = minutes => Number((minutes / 60).toFixed(6));
-  const companyLabel = company => company || "Unassigned";
-  const dailyColumns = ["Date","Employee code","Employee","Company","Entries","Break minutes","Net hours"];
-  const detailColumns = ["Date","Employee code","Employee","Company","Clock in","Clock out","Break minutes","Net hours","Notes"];
-
-  function reportData() {
-    const settings = U.filters.reportes;
-    const mode = settings.type === "range" ? "range" : "daily";
-    const today = O.today();
-    const from = mode === "daily" ? settings.day || today : settings.from || O.monday(today);
-    const to = mode === "daily" ? from : settings.to || today;
-    const valid = O.isDay(from) && O.isDay(to) && from <= to;
-    const people = new Map(U.state.people.filter(person =>
-      (!settings.company || settings.company === person.company) &&
-      matches(settings.query, [person.name, person.code, person.company])).map(person => [person.id, person]));
-    const entries = valid ? U.state.shifts.filter(entry =>
-      entry.kind === "work" && entry.date >= from && entry.date <= to && people.has(entry.personId))
-      .sort((a,b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)) : [];
-    const totals = new Map();
-    for (const entry of entries) {
-      const total = totals.get(entry.personId) || {person:people.get(entry.personId),entries:0,minutes:0,breakMinutes:0,days:new Set()};
-      total.entries++;
-      total.minutes += O.duration(entry);
-      total.breakMinutes += entry.pause;
-      total.days.add(entry.date);
-      totals.set(entry.personId,total);
-    }
-    return {mode,from,to,valid,people,entries,totals:[...totals.values()].sort((a,b) => a.person.name.localeCompare(b.person.name,"en-US"))};
+  const {O,H,button,date,field,input,filterSelect,search,heading,matches,distinct,table} = U;
+  const types = Object.keys(O.TYPES);
+  const companyName = value => value || "Unassigned";
+  const cells = values => values.map(value => "<td>" + H(value) + "</td>").join("");
+  const option = (key,label,checked) => '<label class="report-option"><input type="checkbox" data-report-section="' + key + '"' + (checked ? " checked" : "") + ">" + H(label) + "</label>";
+  const selectRow = (id,label,checked) => '<label class="report-select"><input type="checkbox" data-report-row="' + H(id) + '"' + (checked ? ' checked' : '') + ' aria-label="Include ' + H(label) + '"><span>Include</span></label>';
+  function data() {
+    const f=U.filters.reportes, mode=["daily","range","transactions"].includes(f.type) && !(U.access==="supervisor"&&f.type==="transactions") ? f.type : "daily", today=O.today();
+    const from=mode==="daily" ? f.day || today : f.from || O.monday(today), to=mode==="daily" ? from : f.to || today;
+    const valid=O.isDay(from)&&O.isDay(to)&&from<=to, excluded=new Set(f.excluded||[]);
+    const people=new Map(U.state.people.map(person=>[person.id,person]));
+    const selected=new Map([...people].filter(([,person])=>(!f.company||person.company===f.company)&&matches(f.query,[person.name,person.code,person.company])));
+    const allEntries=valid&&mode!=="transactions" ? U.state.shifts.filter(s=>s.kind==="work"&&s.date>=from&&s.date<=to&&selected.has(s.personId)).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)) : [];
+    const entries=allEntries.filter(s=>!excluded.has(s.personId));
+    const summarize=list=>{const byPerson=new Map();for(const entry of list){const total=byPerson.get(entry.personId)||{person:selected.get(entry.personId),entries:0,minutes:0,days:new Set()};total.entries++;total.minutes+=O.duration(entry);total.days.add(entry.date);byPerson.set(entry.personId,total);}return [...byPerson.values()].sort((a,b)=>a.person.name.localeCompare(b.person.name,"en-US"));};
+    const staff=summarize(entries),allStaff=summarize(allEntries);
+    const allowed=new Set(f.types||types);
+    const allMoves=valid&&mode==="transactions" ? U.state.moves.filter(move=>{
+      const person=people.get(move.personId), item=U.state.products.find(p=>p.id===move.productId);
+      return move.at.slice(0,10)>=from&&move.at.slice(0,10)<=to&&allowed.has(move.type)&&
+        (!f.company||person?.company===f.company)&&matches(f.query,[item?.name,item?.code,person?.name,person?.code,move.note,O.TYPES[move.type]?.[0]]);
+    }).sort((a,b)=>b.at.localeCompare(a.at)) : [];
+    const moves=allMoves.filter(move=>!excluded.has(move.id));
+    return {f,mode,from,to,valid,people,entries,allEntries,staff,allStaff,moves,allMoves,excluded};
   }
-
-  function companyTotals(totals) {
-    const companies = new Map();
-    for (const total of totals) {
-      const name = companyLabel(total.person.company);
-      const company = companies.get(name) || {name,count:0,minutes:0};
-      company.count++;
-      company.minutes += total.minutes;
-      companies.set(name,company);
-    }
-    return [...companies.values()].sort((a,b) => a.name.localeCompare(b.name,"en-US"));
+  function companies(staff) {
+    const result=new Map();
+    for(const item of staff){const name=companyName(item.person.company),sum=result.get(name)||{name,count:0,minutes:0};sum.count++;sum.minutes+=item.minutes;result.set(name,sum);}
+    return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,"en-US"));
   }
-
-  U.views.reportes = () => {
-    const result = reportData(), f = U.filters.reportes;
-    const daily = result.mode === "daily";
-    const dateInput = (label,key,value) => field(label,input(key,value,{type:"date","data-filter":key,required:true}));
-    const dates = daily ? dateInput("Date","day",result.from) :
-      dateInput("From","from",result.from) + dateInput("Through","to",result.to);
-    const companies = distinct(U.state.people.map(person => person.company));
-    const overview = [["Employees",result.totals.length],["Time entries",result.entries.length],
-      ["Net hours",O.showHours(result.totals.reduce((sum,item) => sum + item.minutes,0))]];
-    const body = !result.valid ? empty("Check the report dates","Enter a start date on or before the end date.","calendar") :
-      !result.entries.length ? empty("No hours found","Choose other dates or clear the employee and company filters.","calendar") :
-      '<div class="report-content"><div class="stats-row">' + overview.map(([label,value]) =>
-        '<div><strong>' + H(value) + '</strong><span>' + H(label) + '</span></div>').join('') + '</div>' +
-      '<h2>By company</h2>' + table(["Company","Employees","Net hours"],rows(companyTotals(result.totals).map(item =>
-        [item.name,item.count,O.showHours(item.minutes)])),{name:"Report by company"}) +
-      '<h2>By employee</h2>' + table(["Employee","Code","Company",daily?"Entries":"Days","Net hours"],rows(result.totals.map(item =>
-        [item.person.name,item.person.code,companyLabel(item.person.company),daily?item.entries:item.days.size,O.showHours(item.minutes)])),{name:"Report by employee"}) + '</div>';
-    return heading("Reports","Choose a template, set the dates, and download the results.",
-      button("Download Excel","report-export",{glyph:"in",style:"primary",disabled:!result.valid || !result.entries.length}) +
-      button("Print","print",{glyph:"print",disabled:!result.valid || !result.entries.length})) +
-      '<section class="card"><div class="toolbar report-toolbar">' +
-      filterSelect("type","Report template",[["daily","Daily headcount"],["range","Hours by date range"]],result.mode) +
-      dates + filterSelect("company","Company",[["","All companies"],...companies.map(company => [company,company])],f.company) +
-      search(f.query,"Employee name or code") + '</div><div class="card-body"><h2>' + (daily?"Daily headcount":"Hours by date range") +
-      '</h2>' + (result.valid ? '<p><strong>' + H(daily ? date(result.from) : date(result.from) + " through " + date(result.to)) + '</strong></p>' : '') +
-      '<p class="subtle">' + H(daily ? "Counts each employee once if they have recorded hours that day." : "Both dates are included. Overnight hours belong to the date the shift started.") +
-      '</p>' + body + '</div></section>';
+  function report(result) {
+    const {f,mode,staff,allStaff,entries,moves,allMoves,people,excluded}=result;
+    const title=mode==="daily"?"Daily employee count":mode==="range"?"Hours by date range":"Transaction log";
+    const period=mode==="daily"?date(result.from,"long"):date(result.from)+" through "+date(result.to);
+    let stats,body="";
+    if(mode==="transactions") {
+      stats=[["Transactions",moves.length],["Issues and loans",moves.filter(m=>["checkout","consume"].includes(m.type)).length],["Voided",moves.filter(m=>m.voidAt).length]];
+      if(f.showDetails!==false){
+        body+="<h3>Transaction list</h3>"+table(["Include","Date and time","Type","Item","Employee","Quantity","Status","Notes"],
+          allMoves.map(move=>{const item=U.state.products.find(p=>p.id===move.productId),person=people.get(move.personId),included=!excluded.has(move.id);
+            return '<tr'+(included?'':' class="report-omitted"')+'><td>'+selectRow(move.id,item?.name||"transaction",included)+"</td>"+cells([date(move.at.slice(0,10))+" · "+move.at.slice(11,16),O.TYPES[move.type]?.[0]||move.type,item?.name||"—",person?.name||"—",O.showQty(move.qty),move.voidAt?"Voided":"Posted",move.note||"—"])+"</tr>";
+          }).join(""),{name:"Transaction report"});
+      }
+    } else {
+      stats=[["Employees",staff.length],["Time entries",entries.length],["Net hours",O.showHours(staff.reduce((n,x)=>n+x.minutes,0))]];
+      if(f.showCompany!==false)body+="<h3>By company</h3>"+table(["Company","Employees","Net hours"],companies(staff).map(x=>"<tr>"+cells([x.name,x.count,O.showHours(x.minutes)])+"</tr>").join(""),{name:"Company totals"});
+      if(f.showRoster!==false)body+="<h3>Employees</h3>"+table(["Include","Employee","Code","Company",mode==="daily"?"Entries":"Days","Net hours"],
+        allStaff.map(x=>{const included=!excluded.has(x.person.id);return '<tr'+(included?'':' class="report-omitted"')+'><td>'+selectRow(x.person.id,x.person.name,included)+"</td>"+cells([x.person.name,x.person.code,companyName(x.person.company),mode==="daily"?x.entries:x.days.size,O.showHours(x.minutes)])+"</tr>";}).join(""),{name:"Employee report"});
+      if(mode==="range"&&f.showDetails!==false)body+="<h3>Time entries</h3>"+table(["Date","Employee","Company","In","Out","Break","Net hours","Notes"],
+        entries.map(s=>{const p=people.get(s.personId);return "<tr>"+cells([date(s.date),p.name,companyName(p.company),s.start,s.end,s.pause+" min",O.showHours(O.duration(s)),s.note||"—"])+"</tr>";}).join(""),{name:"Time entry report"});
+    }
+    return '<article class="report-sheet" aria-label="'+H(title)+' report"><div class="report-brand"><strong>HOTEL ORO</strong><span>OPERATIONS REPORT</span></div>'+
+      '<div class="report-title"><div><p class="eyebrow">'+H(mode==="daily"?"DAILY STAFF":mode==="range"?"TEAM HOURS":"WAREHOUSE")+'</p><h2>'+H(title)+'</h2><p>'+H(period)+'</p></div><div class="report-mark">HO</div></div>'+
+      '<p class="report-description">'+H(mode==="daily"?"Each employee with recorded hours is counted once.":mode==="range"?"Both dates are included. Overnight shifts count on their start date.":"Posted and voided transactions in the selected period.")+'</p>'+
+      '<div class="report-metrics">'+stats.map(([label,value])=>'<div><span>'+H(label)+'</span><strong>'+H(value)+'</strong></div>').join("")+'</div>'+
+      (body||'<p class="report-no-data">No matching records. Adjust the filters or include more rows.</p>')+
+      '<footer class="report-footer"><span>Hotel ORO · '+H(title)+'</span><span>Prepared '+H(new Intl.DateTimeFormat("en-US",{dateStyle:"medium"}).format(new Date()))+'</span></footer></article>';
+  }
+  U.views.reportes=()=>{
+    const r=data(),f=r.f;
+    const dateInput=(label,key,value)=>field(label,input(key,value,{type:"date","data-filter":key,required:true}));
+    const dates=r.mode==="daily"?dateInput("Date","day",r.from):dateInput("From","from",r.from)+dateInput("Through","to",r.to);
+    const groups=distinct(U.state.people.map(person=>person.company));
+    const sections=r.mode==="transactions"?
+      '<fieldset class="report-options"><legend>Transaction types</legend>'+types.map(type=>'<label class="report-option"><input type="checkbox" data-report-type="'+type+'"'+((f.types||types).includes(type)?" checked":"")+'>'+H(O.TYPES[type][0])+'</label>').join("")+'</fieldset>'+
+      '<fieldset class="report-options"><legend>Sections</legend>'+option("showDetails","Transaction list",f.showDetails!==false)+'</fieldset>':
+      '<fieldset class="report-options"><legend>Sections</legend>'+option("showCompany","Company summary",f.showCompany!==false)+option("showRoster","Employee list",f.showRoster!==false)+(r.mode==="range"?option("showDetails","Time entries",f.showDetails!==false):"")+'</fieldset>';
+    return heading("Reports","Choose a template and customize it before saving.",
+      (r.mode==="daily"?button("Download image","report-image",{glyph:"in",style:"primary",disabled:!r.valid}):"")+
+      button("Save as PDF","report-pdf",{glyph:"print",style:r.mode==="daily"?"small":"primary",disabled:!r.valid}))+
+      '<div class="report-layout"><aside class="card report-controls"><h2>Build your report</h2>'+
+      field("Template",filterSelect("type","Report template",[["daily","Daily employee count"],["range","Hours by date range"],...(U.access==="supervisor"?[]:[["transactions","Transaction log"]])],r.mode))+
+      '<div class="report-dates">'+dates+'</div>'+
+      field("Company",filterSelect("company","Company",[["","All companies"],...groups.map(group=>[group,group])],f.company))+
+      search(f.query,"Search employees or transactions")+sections+
+      '<p class="section-hint">Uncheck a row to leave it out. Counts update immediately. For PDF, choose Save as PDF in your browser print dialog.</p></aside>'+ 
+      '<div class="report-preview">'+(r.valid?report(r):'<div class="notice"><p>Enter a start date on or before the end date.</p></div>')+'</div></div>';
   };
-
-  U.actions["report-export"] = () => {
-    const result = reportData();
-    if (!result.valid || !result.entries.length) return;
-    const daily = result.mode === "daily";
-    const companySheet = {title:"Company Summary",columns:["Company","Employees","Net hours"],rows:
-      companyTotals(result.totals).map(item => [item.name,item.count,excelHours(item.minutes)])};
-    const detail = {title:"Time Entries",columns:detailColumns,rows:result.entries.map(entry => {
-      const person = result.people.get(entry.personId);
-      return [entry.date,person.code,person.name,companyLabel(person.company),entry.start,entry.end,
-        entry.pause,excelHours(O.duration(entry)),entry.note];
-    })};
-    const template = daily ?
-      {title:"Daily Headcount",columns:dailyColumns,rows:result.totals.map(item =>
-        [result.from,item.person.code,item.person.name,companyLabel(item.person.company),item.entries,item.breakMinutes,excelHours(item.minutes)])} :
-      {title:"Hours Summary",columns:["From","Through","Employee code","Employee","Company","Days","Entries","Break minutes","Net hours"],
-        rows:result.totals.map(item => [result.from,result.to,item.person.code,item.person.name,companyLabel(item.person.company),
-          item.days.size,item.entries,item.breakMinutes,excelHours(item.minutes)])};
-    O.excelFile('hotel-oro-' + (daily ? 'daily-headcount-' + result.from : 'hours-' + result.from + '-to-' + result.to) + '.xlsx',
-      [template,companySheet,detail],{report:true});
-    U.notify("Excel report downloaded.");
+  U.reportChange=target=>{
+    if(U.route!=="reportes")return;
+    const f=U.filters.reportes;
+    if(target.dataset.reportRow){const excluded=new Set(f.excluded||[]);target.checked?excluded.delete(target.dataset.reportRow):excluded.add(target.dataset.reportRow);f.excluded=[...excluded];}
+    else if(target.dataset.reportType){const allowed=new Set(f.types||types);target.checked?allowed.add(target.dataset.reportType):allowed.delete(target.dataset.reportType);f.types=[...allowed];}
+    else if(target.dataset.reportSection)f[target.dataset.reportSection]=target.checked;
+    else return;
+    U.render();
+  };
+  U.actions["report-pdf"]=()=>{if(data().valid)window.print();};
+  U.actions["report-image"]=async()=>{
+    const r=data();if(!r.valid||r.mode!=="daily")return;
+    const groups=r.f.showCompany===false?[]:companies(r.staff),roster=r.f.showRoster===false?[]:r.staff;
+    const width=1120,height=Math.max(720,650+groups.length*42+Math.ceil(roster.length/2)*34),scale=2;
+    const canvas=document.createElement("canvas");canvas.width=width*scale;canvas.height=height*scale;
+    const c=canvas.getContext("2d");c.scale(scale,scale);
+    c.fillStyle="#f2f5fb";c.fillRect(0,0,width,height);c.fillStyle="#fff";c.fillRect(36,36,width-72,height-72);
+    c.fillStyle="#17317a";c.fillRect(36,36,width-72,90);c.fillStyle="#fff";c.font="700 24px Arial";c.fillText("HOTEL ORO",72,92);
+    c.textAlign="right";c.font="14px Arial";c.fillText("DAILY STAFF REPORT",width-72,91);c.textAlign="left";
+    c.fillStyle="#1a2440";c.font="700 36px Arial";c.fillText("Daily employee count",72,190);
+    c.fillStyle="#60718e";c.font="20px Arial";c.fillText(date(r.from,"long"),72,225);
+    [["EMPLOYEES",r.staff.length],["TIME ENTRIES",r.entries.length],["NET HOURS",O.showHours(r.staff.reduce((n,x)=>n+x.minutes,0))]].forEach(([label,value],i)=>{
+      const x=72+i*330;c.fillStyle="#edf3ff";c.fillRect(x,260,304,100);c.fillStyle="#667796";c.font="700 13px Arial";c.fillText(label,x+18,291);
+      c.fillStyle="#17317a";c.font="700 34px Arial";c.fillText(String(value),x+18,337);
+    });
+    let y=415;
+    if(r.f.showCompany!==false){c.fillStyle="#1a2440";c.font="700 20px Arial";c.fillText("By company",72,y);y+=30;
+      groups.forEach(group=>{c.fillStyle="#1a2440";c.font="16px Arial";c.fillText(group.name,76,y);c.fillStyle="#60718e";c.fillText(group.count+" employees · "+O.showHours(group.minutes),400,y);c.fillStyle="#e6ebf4";c.fillRect(72,y+12,974,1);y+=42;});}
+    if(r.f.showRoster!==false){y+=20;c.fillStyle="#1a2440";c.font="700 20px Arial";c.fillText("Employees",72,y);y+=32;
+      roster.forEach((item,i)=>{const x=72+(i%2)*488,at=y+Math.floor(i/2)*34;c.fillStyle="#1a2440";c.font="15px Arial";let name=item.person.name;while(c.measureText(name).width>335&&name.length>4)name=name.slice(0,-2)+"…";c.fillText(name,x,at);c.fillStyle="#60718e";c.font="14px Arial";c.fillText(companyName(item.person.company),x+350,at);});}
+    c.fillStyle="#60718e";c.font="13px Arial";c.fillText("Each employee with recorded hours is counted once.",72,height-75);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("Could not create the report image.");
+    const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="hotel-oro-daily-employees-"+r.from+".png";link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);U.notify("Report image downloaded.");
   };
 })();
 
@@ -3043,16 +3127,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const labels = {admin_hours:"Supervisor",administrator:"Administrator",employee_hours:"Employee"};
     const rows = accounts.map(account => {
       const employee = account.role === "employee_hours";
-      const title = employee ? String(account.name || "Profile") + " · Code " + String(account.code || "") : String(account.email || "Administrator");
+      const profile = U.state.people.find(person => person.id === account.employee_id);
+      const title = profile ? profile.name + " · Code " + profile.code : String(account.email || "Account");
+      const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,employee ? profile.code : ""].filter(Boolean).join(" · ") || account.email : account.email;
       return "<tr><td>" + H(labels[account.role] || account.role) + "</td><td>" + H(title) +
-        "</td><td>" + H(employee ? account.code || "" : account.email || "") + "</td><td>" +
+        "</td><td>" + H(signIn) + "</td><td>" +
         (owner ? button("Change password","cloud-account-reset",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) + " " +
+        (!profile && !employee ? button("Link employee profile","cloud-account-link",{style:"small",data:{"data-user":account.user_id}}) + " " : "") +
         button("Revoke access","cloud-account-revoke",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) : "View only") + "</td></tr>";
     }).join("");
     const body = rows ? "<div class=\"table-wrap\"><table><thead><tr><th>Type</th><th>Account</th><th>Login ID</th><th>Actions</th></tr></thead><tbody>" + rows + "</tbody></table></div>" :
       "<p class=\"dialog-message\">There are no team accounts yet.</p>";
     U.dialog({title:"Team accounts",
-      subtitle:"Employees sign in with their code. Supervisors and Administrators sign in with their email address.",
+      subtitle:"Use a linked profile's username, phone, email, or unique full name. Employees can also use their code.",
       body, extra:owner ? button("Create Supervisor","cloud-account-supervisor",{style:"primary"}) +
         button("Create Administrator","cloud-account-admin",{style:"small"}) +
         button("Create Employee","cloud-account-employee",{style:"small"}) : ""});
@@ -3062,9 +3149,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const isEmployee = role === "employee_hours";
     const isAdmin = role === "administrator";
     const accounts = U.accountList || [];
-    const listed = new Set(accounts.filter(account => account.role === "employee_hours").map(account => account.employee_id));
+    const listed = new Set(accounts.map(account => account.employee_id).filter(Boolean));
+    if (U.ownerLoginProfile) listed.add(U.ownerLoginProfile);
     const people = U.state.people.filter(person => person.active && !listed.has(person.id));
-    if (isEmployee && !people.length) {
+    if (!people.length) {
       U.dialog({title:"Employee accounts",body:"<p class=\"dialog-message\">There are no active employee profiles without an account.</p>",
         extra:button("Back","cloud-accounts",{style:"small"})});
       return;
@@ -3073,10 +3161,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ? "<label class=\"field full\"><span>Employee</span><select class=\"control\" name=\"employee_id\" required>" +
         people.map(person => "<option value=\"" + H(person.id) + "\">" + H(person.name) + " · " + H(person.code) + " · " + H(person.company) + "</option>").join("") +
         "</select></label>"
-      : "<label class=\"field full\"><span>Email address</span><input class=\"control\" name=\"email\" type=\"email\" autocomplete=\"email\" required maxlength=\"254\"></label>";
+      : "<label class=\"field full\"><span>Employee profile</span><select class=\"control\" name=\"employee_id\" required>" +
+        people.map(person => "<option value=\"" + H(person.id) + "\">" + H(person.name) + " · " + H(person.code) + " · " + H(person.company) + "</option>").join("") +
+        "</select></label><label class=\"field full\"><span>Account email (optional)</span><input class=\"control\" name=\"email\" type=\"email\" autocomplete=\"email\" maxlength=\"254\"></label>";
     U.dialog({
       title:isEmployee ? "Create Employee" : isAdmin ? "Create Administrator" : "Create Supervisor",
-      subtitle:isEmployee ? "Employees use their code and password to see their own hours." :
+      subtitle:isEmployee ? "Employees use their code, profile username, phone, or email and a password to see their own hours." :
         isAdmin ? "Administrators can view all sections and edit employees and hours." : "Supervisors can view and edit team hours.",
       label:"Create account",
       body:group(identity +
@@ -3087,8 +3177,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       onSubmit:async fields => {
         if (fields.password !== fields.confirm) throw new Error("Passwords must match.");
         const payload = {action:"create",role,password:fields.password};
-        if (isEmployee) payload.employee_id = fields.employee_id;
-        else payload.email = fields.email;
+        payload.employee_id = fields.employee_id;
+        if (!isEmployee && fields.email) payload.email = fields.email;
         await manageAccess(payload);
         U.accountList = null;
         return "Team account created.";
@@ -3098,11 +3188,40 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
   U.actions["cloud-accounts"] = async () => {
     U.accountList = await call("oro_owner_accounts");
+    if (U.canEdit("owner")) U.ownerLoginProfile = await call("oro_owner_login_profile");
     await showAccounts();
   };
   U.actions["cloud-account-admin"] = () => createAccessForm("administrator");
   U.actions["cloud-account-supervisor"] = () => createAccessForm("admin_hours");
   U.actions["cloud-account-employee"] = () => createAccessForm("employee_hours");
+  U.actions["cloud-account-link"] = trigger => {
+    const taken = new Set((U.accountList || []).map(a => a.employee_id).filter(Boolean));
+    if (U.ownerLoginProfile) taken.add(U.ownerLoginProfile);
+    const people = U.state.people.filter(person => person.active && !taken.has(person.id));
+    U.dialog({title:"Link an employee profile",subtitle:"This account can then use the profile's username, phone, email, or unique full name.",
+      label:"Link profile",body:group(field("Employee profile","<select class=\"control\" name=\"employee_id\" required>" +
+        people.map(person => "<option value=\"" + H(person.id) + "\">" + H(person.name) + " · " + H(person.code) + "</option>").join("") + "</select>",{full:true})),
+      onSubmit:async fields => {
+        if (!fields.employee_id) throw new Error("No available employee profile.");
+        await manageAccess({action:"link",user_id:trigger.dataset.user,employee_id:fields.employee_id});
+        U.accountList = null;
+        return "Employee profile linked.";
+      }});
+  };
+  U.actions["cloud-owner-profile"] = async () => {
+    U.ownerLoginProfile = await call("oro_owner_login_profile");
+    U.accountList = await call("oro_owner_accounts");
+    const taken = new Set(U.accountList.map(a => a.employee_id).filter(Boolean));
+    const people = U.state.people.filter(person => person.active && !taken.has(person.id));
+    U.dialog({title:"My sign-in profile",subtitle:"Choose your Employee profile, then add your username, phone, or email in that profile. Your existing account email keeps working.",
+      label:"Save profile",body:group(field("Employee profile","<select class=\"control\" name=\"employee_id\"><option value=\"\">No linked profile</option>" +
+        people.map(person => "<option value=\"" + H(person.id) + "\"" + (person.id === U.ownerLoginProfile ? " selected" : "") + ">" + H(person.name) + " · " + H(person.code) + "</option>").join("") + "</select>",{full:true})),
+      onSubmit:async fields => {
+        await call("oro_set_owner_login_profile",{p_employee_id:fields.employee_id || null});
+        U.ownerLoginProfile = fields.employee_id || null;
+        return "Sign-in profile saved.";
+      }});
+  };
   U.actions["cloud-account-reset"] = trigger => U.dialog({
     title:"Change password", subtitle:trigger.dataset.title, label:"Save password",
     body:group(textField("New password","password","",{type:"password",required:true,minlength:12,autocomplete:"new-password",maxlength:72}) +
@@ -3158,7 +3277,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const cloudUI = {
     dataTools:() => `<div class="clusters data-limits">
       <section class="card data-card">${tile("calendar","blue")}<h2>Hours link</h2><p>${U.canEdit("owner") ? "Give your team a read-only link to recorded hours." : "The owner controls the shared hours link."}</p><div class="button-row">${U.canEdit("owner") ? button("Share hours","cloud-share",{glyph:"copy"}) : ""}</div></section>
-      <section class="card data-card">${tile("users","violet")}<h2>Team accounts</h2><p>Review Supervisor, Administrator, and Employee access.</p><div class="button-row">${button(U.canEdit("owner") ? "Manage accounts" : "View access","cloud-accounts",{glyph:"users"})}</div></section>
+      <section class="card data-card">${tile("users","violet")}<h2>Team accounts</h2><p>Review Supervisor, Administrator, and Employee access.</p><div class="button-row">${button(U.canEdit("owner") ? "Manage accounts" : "View access","cloud-accounts",{glyph:"users"})}${U.canEdit("owner") ? button("My sign-in profile","cloud-owner-profile",{glyph:"user"}) : ""}</div></section>
       <section class="card data-card">${tile("shield","mint")}<h2>Your account</h2><p>Your records are saved in the cloud and available from other devices.</p><div class="button-row">${localSnapshot ? localMigrationButton() : ""}${button("Sign out","cloud-logout",{glyph:"out"})}</div></section>
     </div>`,
     migrationBanner:() => localSnapshot && !localHasData(U.live) && U.route !== "datos"
@@ -3296,9 +3415,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       <button type="button" class="btn small" data-login-role="admin_hours" aria-pressed="${selectedRole==="admin_hours"}">Supervisor</button>
       <button type="button" class="btn small" data-login-role="administrator" aria-pressed="${selectedRole==="administrator"}">Administrator</button>
       <button type="button" class="btn small" data-login-role="employee_hours" aria-pressed="${selectedRole==="employee_hours"}">Employee</button></div>`;
-    const identity = employee
-      ? '<label class="field"><span>Employee code</span><input class="control" name="identity" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10" autocomplete="username" required></label>'
-      : '<label class="field"><span>Email address</span><input class="control" name="identity" type="email" maxlength="254" autocomplete="username" required></label>';
+    const identity = activating
+      ? '<label class="field"><span>Email address</span><input class="control" name="identity" type="email" maxlength="254" autocomplete="username" required></label>'
+      : '<label class="field"><span>Username, phone, email, name, or code</span><input class="control" name="identity" type="text" maxlength="254" autocomplete="username" required></label>';
     const form = `<form class="cloud-auth-form" id="cloud-access-form">
       ${identity}
       <label class="field"><span>Password</span><input class="control" name="password" type="password" maxlength="72" ${activating ? 'minlength="12"' : ""} autocomplete="${activating ? "new-password" : "current-password"}" required></label>
@@ -3335,9 +3454,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const submit = access.querySelector('button[type="submit"]');
       const alert = $("#cloud-access-message");
       const identityValue = String(fields.get("identity")).trim();
-      const email = employee
-        ? "oro-empleado-" + identityValue + "@staff.hoteloro.invalid"
-        : identityValue.toLowerCase();
+      const email = identityValue.toLowerCase();
       const password = String(fields.get("password"));
       submit.disabled = true;
       alert.hidden = true;
@@ -3354,8 +3471,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           setupComplete = true;
           history.replaceState(null, "", config.home);
         }
-        const { error } = await client.auth.signInWithPassword({email,password});
-        if (error) throw new Error("Check your sign-in details and try again.");
+        const signIn = await fetch(config.url + "/functions/v1/oro-login", {
+          method:"POST",headers:{"apikey":config.key,"Content-Type":"application/json"},
+          body:JSON.stringify({identity:identityValue,password})
+        });
+        const session = await signIn.json().catch(() => ({}));
+        if (!signIn.ok || !session.access_token || !session.refresh_token) throw new Error(session.message || "Check your sign-in details and try again.");
+        const {error} = await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+        if (error) throw new Error("Could not start your session. Try again.");
         const role = await call("oro_account_role");
         if (["owner","admin_hours","administrator"].includes(role)) await startWorkspace(role);
         else if (role === "employee_hours") startEmployee(await call("oro_employee_hours"));
