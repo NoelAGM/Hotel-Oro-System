@@ -3,30 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111b30">
+  <meta name="theme-color" content="#14292d">
   <meta name="description" content="Hotel ORO operations portal for inventory, transactions, employees, and hours.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src https://nfnslqmmyvztgosdjots.supabase.co">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%232c59e7'/%3E%3Cpath d='M12 36h24M16 36V17l8-5 8 5v19M21 22h6m-6 5h6m-4 9v-4h2v4' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2314292d'/%3E%3Cpath d='M12 36h24M16 36V17l8-5 8 5v19M21 22h6m-6 5h6m-4 9v-4h2v4' fill='none' stroke='%23d5a35b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Hotel ORO | Operations</title>
   <style>
 :root {
   color-scheme: light;
-  --nav: #111b30;
-  --nav-muted: #98a8c2;
-  --ink: #13213a;
-  --ink-strong: #101c34;
-  --muted: #53627a;
-  --faint: #66748a;
-  --line: #e2e8f1;
+  --nav: #14292d;
+  --nav-muted: #a9c0bd;
+  --ink: #20383c;
+  --ink-strong: #173035;
+  --muted: #526a6d;
+  --faint: #63797a;
+  --line: #dfe9e4;
   --surface: #fff;
-  --bg: #f5f7fb;
-  --brand: #2855e5;
-  --brand-hover: #1944cd;
-  --soft-brand: #edf2ff;
-  --blue-text: #2547bf;
+  --bg: #f5f7f4;
+  --brand: #0d675f;
+  --brand-hover: #094e49;
+  --soft-brand: #e8f4ef;
+  --blue-text: #0b6059;
+  --gold: #b7853f;
+  --gold-soft: #f8f1e5;
   --radius: 16px;
-  --shadow: 0 1px 2px #182a5010, 0 4px 10px #20345404;
-  --sidebar: 236px;
+  --shadow: 0 1px 2px #173c3310, 0 8px 20px #173c3308;
+  --sidebar: 244px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { min-height: 100%; }
@@ -285,7 +287,7 @@ textarea.control { resize: vertical; min-height: 80px; }
 .paper-entry,.paper-review { padding: 22px; min-width: 0; }
 .paper-entry { border-right: 1px solid var(--line); display: grid; align-content: start; gap: 13px; }
 .paper-entry .field,.paper-entry .control { width: 100%; }
-.paper-text { min-height: 210px; resize: vertical; font-family: ui-monospace,SFMono-Regular,Consolas,monospace; font-size: .82rem; line-height: 1.5; }
+textarea.paper-text { min-height: 235px; resize: vertical; font-family: ui-monospace,SFMono-Regular,Consolas,monospace; font-size: .82rem; line-height: 1.5; }
 .paper-review { display: flex; flex-direction: column; gap: 11px; }
 .paper-review .table-wrap { max-height: 440px; overflow: auto; }
 .paper-review table { min-width: 760px; font-size: .78rem; }
@@ -490,6 +492,103 @@ body:has(.dialog[open]) { overflow: hidden; }
   .metric-label { letter-spacing: -.02em; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Hotel ORO visual system */
+body { background: var(--bg); }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: #c39048; }
+.sidebar { background: linear-gradient(168deg,#18353a 0%,var(--nav) 46%,#102226 100%); border-right-color: #244345; }
+.brand-mark { background: linear-gradient(145deg,#e2b878,#b47d32); color: #163137; box-shadow: inset 0 1px 0 #fff8, 0 7px 18px #071b2080; }
+.brand strong { color: #fffdf7; letter-spacing: -.035em; }
+.brand small { color: #bfd0c8; }
+.nav-label { color: #b6c8bd; }
+.nav-link { color: #d0dfda; font-size: .9rem; border-radius: 9px; }
+.nav-link .icon { color: #a9c5bf; }
+.nav-link:hover { background: #25464a; }
+.nav-link[aria-current="page"] { background: #27504f; border-color: #4d7971; color: #fff; box-shadow: inset 3px 0 0 #d6a85d; }
+.nav-link[aria-current="page"] .icon { color: #eac58d; }
+.storage-panel { background: #1c383b; border-color: #365656; }
+.storage-panel:hover { background: #24474a; }
+.storage-icon { background: #315753; color: #e4be82; }
+.storage-panel small { color: #bbd0ca; }
+.topbar { min-height: 68px; border-bottom-color: #e5ebe5; }
+.breadcrumb > .icon:first-of-type,.header-date .icon { color: var(--brand); }
+.breadcrumb > strong { color: var(--ink-strong); }
+.main { padding-top: 36px; }
+.page-head { margin-bottom: 23px; }
+.page-head h1 { font-size: clamp(1.95rem,2.75vw,2.45rem); letter-spacing: -.052em; }
+.page-head p { font-size: .96rem; }
+.card,.metric { border-color: var(--line); }
+.metric { padding: 19px 17px; }
+a.metric:hover,button.metric:hover { border-color: #8bb9a7; box-shadow: 0 9px 26px #17463b16; }
+.metric strong { color: var(--ink-strong); }
+.card-head h2,.card-head h3,.data-card h2 { color: var(--ink-strong); }
+.tile { background: #e8f3ef; color: #126960; }
+.tile.blue,.tag.blue { background: #e6f3ee; color: #126960; }
+.tile.amber,.tag.amber { background: #fbf0de; color: #875714; }
+.tag { background: #e8f3ef; color: #11635b; }
+.btn { border-color: #d6e3db; color: #24433f; border-radius: 9px; }
+.btn:hover:not(:disabled) { background: #f1f8f4; border-color: #b8d3c5; }
+.btn.primary { box-shadow: 0 3px 9px #0a5d4e2a; }
+.btn.text-btn { color: var(--blue-text); }
+.icon-btn:hover:not(:disabled) { color: var(--brand); background: var(--soft-brand); }
+.control { border-color: #d5e2dc; border-radius: 9px; font-size: .9rem; }
+.control:focus { border-color: #68a99a; box-shadow: 0 0 0 3px #0d675f16; outline: none; }
+.control::placeholder { color: #71817e; }
+.field { color: #38514f; }
+.notice { color: #275c4d; background: #eaf4ed; border-color: #d3e8d9; }
+.notice strong { color: #165c4f; }
+.notice .notice-icon { background: #d5eadb; color: var(--brand); }
+.notice .btn { color: var(--brand); border-color: #b9d8c5; }
+.legend-swatch,.bar { background: #16776d; }
+.legend-swatch.secondary,.bar.secondary { background: #d9ae70; }
+.chart-tooltip { background: #153638; }
+th { background: #f4f7f3; color: #526964; font-size: .8rem; }
+td { color: #344e4d; font-size: .875rem; }
+tbody tr:hover > td { background: #f8fbf8; }
+.entity-title { color: #25403e; }
+.tabs { background: #edf4ef; border-color: #d8e8dd; }
+.tabs .btn { color: #496a60; }
+.tabs .btn[aria-pressed="true"] { color: var(--brand); border-color: #bdd9c5; }
+.schedule-grid th.today { background: #eaf4e9; color: #0b6558; }
+.shift.work { background: #eaf6f0; border-color: #cce8d8; color: #165c4c; }
+.shift.work small { color: #377461; }
+.shift-empty { background: #f7faf7; color: #4f8778; border-color: #c8dfd4; }
+.shift-empty:hover,.shift-empty:focus-visible { background: #e7f4ed; }
+.hours-actions { background: linear-gradient(110deg,#fff 55%,#f1f8f3); border-color: #d6e7dc; }
+.hours-overview > div { border-color: #dce8e0; }
+.hours-overview > div:first-child { border-top: 3px solid var(--gold); }
+.hours-overview > div:nth-child(2) { border-top: 3px solid #62a796; }
+.hours-overview > div:nth-child(3) { border-top: 3px solid #316d66; }
+.hours-overview strong { color: #155c53; }
+.hours-log summary strong { color: #12665d; background: #e9f5ef; }
+.paper-intro { background: linear-gradient(110deg,#fff 50%,#fdfaf4); }
+.paper-step { color: #704918; background: #f3e5cd; }
+.paper-format { border-color: #e9dcc5; background: #fffaf1; }
+.paper-format small { color: #8b682f; font-size: .69rem; font-weight: 750; letter-spacing: .13em; }
+.paper-format code { color: #4b4739; font-size: .82rem; }
+.paper-empty { display: grid; justify-items: start; gap: 9px; padding: 23px; margin-top: 7px; border: 1px dashed #c9ddd0; border-radius: 12px; background: #f9fcf9; }
+.paper-empty h3 { color: var(--ink-strong); font-size: .98rem; }
+.paper-empty ul { margin: 2px 0 4px; padding-left: 20px; color: #375f55; font-size: .84rem; line-height: 1.7; }
+.paper-empty li::marker { color: var(--gold); }
+.paper-review .table-wrap { border: 1px solid var(--line); border-radius: 9px; }
+.audit-event:hover,.audit-event:focus-visible { background: #f4f9f5; }
+.audit-event-icon { background: #e7f3eb; color: #136c5e; }
+.audit-value pre { background: #f6f9f5; }
+.report-brand { color: #14675b; border-bottom-color: #c99953; }
+.report-title .eyebrow { color: #986b2a; }
+.report-mark { color: #795219; background: #f7ead2; }
+.report-metrics > div { border-color: #dbe9de; background: #f6faf5; }
+.report-metrics strong { color: #135f53; }
+.report-sheet th { background: #eef5ee; color: #30584f; }
+.report-option input,.report-select input { accent-color: var(--brand); }
+.dialog { border-color: #d7e4db; }
+.dialog-head { border-bottom-color: #e5ebe5; }
+.dialog-foot { background: #f7faf6; }
+.account-table th { background: #f3f8f3; }
+.toast { background: #163638; border-color: #295957; }
+@media (max-width: 800px) { .main { padding-top: 25px; } }
+@media (max-width: 600px) { .page-head h1 { font-size: 1.9rem; } .paper-intro { gap: 12px; } .metric { padding: 14px 11px; } }
+
 @media print {
   .report-toolbar { display: none !important; }
   :root { --bg: white; }
@@ -526,10 +625,10 @@ body.cloud-public .main { max-width: 1360px; padding-top: clamp(24px,5vw,76px); 
 .cloud-brand small { display: block; color: var(--muted); font-size: .74rem; font-weight: 500; }
 .cloud-brand .brand-mark { color: white; }
 .cloud-home { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: stretch; max-width: 1100px; margin: 0 auto; }
-.cloud-intro { min-height: 390px; border-radius: 24px; padding: clamp(26px,5vw,72px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: radial-gradient(ellipse at 100% 12%,#2a4f94 0,#162746 55%,#111b30 100%); color: white; }
+.cloud-intro { min-height: 390px; border-radius: 24px; padding: clamp(26px,5vw,72px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: radial-gradient(ellipse at 93% 13%,#386965 0,#20474a 35%,#14292d 100%); color: white; box-shadow: inset 0 0 0 1px #ffffff18, 0 12px 30px #12373013; }
 .cloud-intro h1 { font-size: clamp(2.15rem,4.6vw,4.35rem); line-height: 1.04; letter-spacing: -.055em; margin: 0 0 18px; }
-.cloud-intro p { max-width: 380px; color: #cbd9ef; font-size: 1.03rem; margin: 0 0 26px; }
-.cloud-features { display: flex; flex-wrap: wrap; gap: 10px 16px; color: #d7e3ff; }
+.cloud-intro p { max-width: 380px; color: #d9e6de; font-size: 1.03rem; margin: 0 0 26px; }
+.cloud-features { display: flex; flex-wrap: wrap; gap: 10px 16px; color: #e7d5b3; }
 .cloud-features span { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
 .cloud-features .icon { width: 16px; height: 16px; }
 .cloud-auth { align-self: stretch; padding: clamp(24px,4vw,44px); display: flex; flex-direction: column; justify-content: center; }
@@ -539,8 +638,9 @@ body.cloud-public .main { max-width: 1360px; padding-top: clamp(24px,5vw,76px); 
 .cloud-auth-form input { width: 100%; }
 .cloud-auth-form .btn { width: 100%; margin-top: 4px; }
 .cloud-role-tabs, .hours-filters, .hours-edit, .employee-shift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.cloud-role-tabs { margin: 18px 0 0; }
-.cloud-role-tabs [aria-pressed="true"], .tabs [aria-pressed="true"] { border-color: var(--brand); background: #eff4ff; color: var(--brand); }
+.cloud-role-tabs { margin: 18px 0 0; width: 100%; }
+.cloud-role-tabs .btn { flex: 1 0 calc(33.333% - 8px); min-width: 0; padding-inline: 7px; }
+.cloud-role-tabs [aria-pressed="true"], .tabs [aria-pressed="true"] { border-color: #b8d9c5; background: #eaf5ed; color: var(--brand); }
 .hours-filters { justify-content: flex-end; }
 .hours-filters .field, .employee-week { min-width: 170px; }
 .hours-new { margin: 14px 0 20px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; }
@@ -3027,9 +3127,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   const {O,H,button,heading,field,distinct,table,date}=U;
   const format="Date | Employee | Company | In | Out | Break | Note";
   const example=format+"\n2026-12-02 | Abimael Núñez | APS | 07:00 | 15:30 | 30 | Signed sheet 1";
-  const prompt="Read the attached signed time sheets and transcribe every legible employee shift. Return only a pipe-separated table with this exact header: "+format+
+  const prompt="Transcribe every legible shift from the signed time sheets. Return only a pipe-separated table with this exact header: "+format+
     ". Use YYYY-MM-DD dates, 24-hour HH:mm times, and employee names exactly as printed. Keep Company blank if it is missing. Keep Break blank if the sheet does not state it; Hotel ORO will show the 30-minute default for review. Put UNCLEAR in any unreadable cell. Do not guess names or times. Include one row for each shift.";
-  const cell=values=>"<tr>"+values.map(value=>"<td>"+H(value)+"</td>").join("")+"</tr>";
   const normalize=value=>O.fold(value);
   function clock(value){
     const text=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
@@ -3041,14 +3140,15 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     return String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
   }
   function review(source,defaultCompany){
-    const lines=source.replace(/\r/g,"").split("\n").map(line=>line.trim()).filter(Boolean);
-    const header=lines.findIndex(line=>normalize(line.replace(/\|/g," ")).startsWith("date employee company in out break"));
-    const body=lines.slice(header>=0?header+1:0).filter(line=>!/^\|?[\s|-]+\|?$/.test(line));
+    const lines=source.replace(/\r/g,"").split("\n").map((line,index)=>({text:line.trim(),line:index+1}))
+      .filter(row=>row.text&&!/^```/.test(row.text));
+    const header=lines.findIndex(row=>normalize(row.text.replace(/[|*]/g," ")).startsWith("date employee company in out break"));
+    const body=lines.slice(header>=0?header+1:0).filter(row=>!/^\|?[\s|:-]+\|?$/.test(row.text));
     const draft={people:U.state.people,shifts:U.state.shifts.map(s=>({...s}))};
     const results=[];
-    for(const [index,line] of body.entries()){
+    for(const {text:line,line:lineNumber} of body){
       const columns=line.replace(/^\||\|$/g,"").split("|").map(value=>value.trim());
-      const result={line:index+1,source:line,status:"",person:null,entry:null,assumedBreak:false};
+      const result={line:lineNumber,source:line,status:"",person:null,entry:null,assumedBreak:false};
       if(columns.length!==7){result.status="Use exactly seven columns separated by |.";results.push(result);continue;}
       const [day,employee,companyRaw,startRaw,endRaw,pauseRaw,note]=columns;
       const company=companyRaw||defaultCompany;
@@ -3088,11 +3188,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         entry?.start||"—",entry?.end||"—",entry?entry.pause+" min":"—",
         entry?O.showHours(O.duration(entry)):"—",row.status
       ].map(value=>"<td>"+H(value)+"</td>").join("")+"</tr>";}).join(""),{name:"Paper hours review",className:"stack-table detail-table"}):
-      '<p class="section-hint">Paste the table, then select Review hours. Nothing is saved until you confirm.</p>';
+      '<div class="paper-empty">'+U.tile("shield","mint")+'<h3>Ready for review</h3>'+
+      '<p>Paste the completed table and select Review hours. The system will check:</p>'+
+      '<ul><li>Employee names and company</li><li>Clock times and breaks</li><li>Overlapping entries</li></ul>'+
+      '<p>Nothing is saved until you confirm.</p></div>';
     return heading("Paper hours","Turn signed sheets into reviewed time entries in one save.",
       U.canViewAudit()?button("Paper import history","audit-open",{glyph:"shield",data:{"data-filter":"paper"}}):"")+
-      '<section class="paper-intro card"><div><span class="paper-step">1</span><h2>Get the table</h2><p>Send the signed-paper photos to ChatGPT. Ask for the exact Hotel ORO format below. Check any unreadable names or times yourself.</p></div>'+
-      '<div class="paper-format"><code>'+H(format)+'</code>'+button("Copy instructions for ChatGPT","paper-copy-format",{glyph:"copy",style:"small"})+'</div></section>'+
+      '<section class="paper-intro card"><div><span class="paper-step">1</span><h2>Prepare the sheet</h2><p>Use the format below when transcribing signed pages. Verify every name and time against the original paper.</p></div>'+
+      '<div class="paper-format"><small>REQUIRED COLUMNS</small><code>'+H(format)+'</code>'+button("Copy format","paper-copy-format",{glyph:"copy",style:"small"})+'</div></section>'+
       '<section class="paper-workspace card"><div class="paper-entry"><span class="paper-step">2</span><h2>Paste and match</h2><p>One row per shift. Names or employee codes match the Employee profiles. Blank breaks use 30 minutes and are marked in the preview.</p>'+
       field("Default company",U.select("Default company",[["","Use each row's company"],...companies.map(c=>[c,c])],U.paperCompany||"",{id:"paper-company"}))+
       '<label class="field"><span>Signed sheet label</span><input class="control" id="paper-label" maxlength="120" value="'+H(U.paperLabel||"Signed paper")+'" placeholder="e.g. Wednesday signed sheets"></label>'+
@@ -3106,8 +3209,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       (U.paperLast?'<div class="notice"><p><strong>'+H(U.paperLast)+'</strong></p></div>':"");
   };
   U.actions["paper-copy-format"]=async()=>{
-    try{await navigator.clipboard.writeText(prompt);U.notify("Instructions copied. Attach the photos in ChatGPT and paste them.");}
-    catch{U.dialog({title:"Instructions for ChatGPT",body:'<textarea class="control paper-text" readonly>'+H(prompt)+'</textarea>'});}
+    try{await navigator.clipboard.writeText(prompt);U.notify("Sheet format copied.");}
+    catch{U.dialog({title:"Sheet format",body:'<textarea class="control paper-text" readonly>'+H(prompt)+'</textarea>'});}
   };
   U.actions["paper-review"]=()=>{
     U.paperText=document.querySelector("#paper-text")?.value||"";
@@ -3149,8 +3252,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       U.paperDraft=null;
       const save=document.querySelector('[data-action="paper-save"]');
       if(save)save.disabled=true;
-      const review=document.querySelector(".paper-review .section-hint");
-      if(review)review.textContent="The input changed. Select Review hours again before saving.";
+      document.querySelector(".paper-review .paper-stats")?.remove();
+      const preview=document.querySelector(".paper-review .table-wrap, .paper-review .paper-empty, .paper-review > .section-hint");
+      if(preview){
+        const hint=document.createElement("p");
+        hint.className="section-hint";
+        hint.textContent="The input changed. Select Review hours again before saving.";
+        preview.replaceWith(hint);
+      }
     }
   };
   U.paperInput=updateInput;
@@ -3436,6 +3545,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const accounts = U.accountList || [];
     const owner = U.canEdit("owner");
     const labels = {owner:"Owner",admin_hours:"Supervisor",administrator:"Administrator",viewer:"Viewer",employee_hours:"Employee"};
+    const tones = {owner:"amber",admin_hours:"violet",administrator:"blue",viewer:"slate",employee_hours:"mint"};
     const rows = accounts.map(account => {
       const employee = account.role === "employee_hours";
       const profile = U.state.people.find(person => person.id === account.employee_id);
@@ -3443,7 +3553,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,account.role==="owner"?account.email:"",employee ? profile.code : "",profile.name].filter(Boolean).join(" · ") :
         [account.username,account.phone,!account.username&&!account.phone?account.email:""].filter(Boolean).join(" · ");
       const searchable = [title,signIn,labels[account.role]||account.role].join(" ");
-      return '<tr data-account-row data-role="' + H(account.role) + '" data-search="' + H(O.fold(searchable)) + '"><td>' + H(labels[account.role] || account.role) + "</td><td>" + H(title) +
+      return '<tr data-account-row data-role="' + H(account.role) + '" data-search="' + H(O.fold(searchable)) + '"><td>' + badge(labels[account.role] || account.role,tones[account.role]||"slate") + "</td><td>" + H(title) +
         "</td><td>" + H(signIn) + "</td><td>" +
         (account.role==="owner" ? "Primary account" : owner ? button("Change password","cloud-account-reset",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) + " " +
         (!profile && !employee ? button("Link employee profile","cloud-account-link",{style:"small",data:{"data-user":account.user_id}}) + " " : "") +
