@@ -3129,7 +3129,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const employee = account.role === "employee_hours";
       const profile = U.state.people.find(person => person.id === account.employee_id);
       const title = profile ? profile.name + " · Code " + profile.code : String(account.email || "Account");
-      const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,employee ? profile.code : ""].filter(Boolean).join(" · ") || account.email : account.email;
+      const signIn = profile ? [profile.loginUsername,profile.loginPhone,profile.loginEmail,employee ? profile.code : "",profile.name].filter(Boolean).join(" · ") : account.email;
       return "<tr><td>" + H(labels[account.role] || account.role) + "</td><td>" + H(title) +
         "</td><td>" + H(signIn) + "</td><td>" +
         (owner ? button("Change password","cloud-account-reset",{style:"small",data:{"data-user":account.user_id,"data-title":title}}) + " " +
