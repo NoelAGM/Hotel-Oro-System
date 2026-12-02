@@ -2036,7 +2036,6 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const key = element.dataset.filter;
     const caret = preserveCaret && element.selectionStart;
     scope[key] = element.value;
-    if (U.route === "horarios" && key === "company") scope.personId = "";
     scope.page = 0;
     render();
     const replacement = document.querySelector(`[data-filter="${key}"]`);
@@ -2299,18 +2298,20 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const all = pickList(U.state.people);
     const result = all.filter(p => (!f.status || p.active === (f.status === "active")) && (!f.company || p.company === f.company) &&
       matches(f.query,[p.name,p.code,p.role,p.company,p.contact,p.supervisor,p.skills]));
-    const body = pagination(result, items => table(["Employee","Company","Job title","Contact","Status",""], items.map(p => `<tr><td>${entityLink(p.name,p.code,"user","mint","person-detail",p.id)}</td><td data-label="Company">${H(p.company || "—")}</td><td data-label="Job title">${H(p.role || "—")}</td><td data-label="Contact">${H(p.contact || "—")}</td><td data-label="Status">${employeeStatus(p)}</td><td class="actions-cell">${U.canEdit("employees") ? iconButton("Edit profile", "person-form", "edit", { "data-id":p.id }) : ""}</td></tr>`).join(""), { name:"Employees",className:"stack-table detail-table" }),
+    const body = pagination(result, items => table(["Employee","Company","Job title","Contact","Status",""], items.map(p => `<tr><td>${entityLink(p.name,p.code,"user","mint","person-detail",p.id)}</td><td data-label="Company">${H(p.company || "—")}</td><td data-label="Job title">${H(p.role || "—")}</td><td data-label="Contact">${H(p.contact || "—")}</td><td data-label="Status">${employeeStatus(p)}</td><td class="actions-cell">${U.canEdit("employees") ? iconButton("Edit profile", "person-form", "edit", { "data-id":p.id }) + U.removalButton("person",p,true) : ""}</td></tr>`).join(""), { name:"Employees",className:"stack-table detail-table" }),
       all.length ? empty("No matching employees","Try a different search or change the filters.","search",clearButton()) :
       empty("Add your first employee","Create a profile to assign tools and log hours.","users",newPerson()));
-    return heading("Employees","Manage employee profiles, roles, and contact information.",exportBtn("empleados") + newPerson()) +
+    return heading("Employees","Manage profiles and use each row's actions to archive or delete.",exportBtn("empleados") + newPerson()) +
       `<section class="card"><div class="toolbar">${search(f.query,"Search by name, code, or job title…")}${filterSelect("company","Company",[["","All companies"],...distinct(all.map(p=>p.company)).map(c=>[c,c])],f.company)}${filterSelect("status","Employee status",[["","All statuses"],["active","Active"],["inactive","Archived"]],f.status)}</div>${body}</section>`;
   }
 
   function hoursPeople() {
     const filter = U.filters.horarios;
+    const query = O.fold(filter.query);
+    const exactCode = /^#?\d+$/.test(query) ? query.replace(/^#/, "") : "";
     return pickList(U.state.people).filter(person =>
-      (!filter.personId || filter.personId === person.id) && (!filter.company || filter.company === person.company) &&
-      matches(filter.query, [person.name, person.code, person.company]));
+      (!filter.company || filter.company === person.company) &&
+      (exactCode ? O.fold(person.code) === exactCode : matches(filter.query, [person.name, person.code])));
   }
 
   function hoursInWeek(people = hoursPeople()) {
@@ -2333,8 +2334,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       byKey.get(key).push(shift);
       totals.set(shift.personId,(totals.get(shift.personId) ?? 0) + O.duration(shift));
     }
-    const shown = filtered.filter(p => p.active || totals.has(p.id) || filter.personId || O.fold(filter.query));
-    const selectedPerson = filter.personId || (shown.length === 1 ? shown[0].id : "");
+    const shown = filtered.filter(p => p.active || totals.has(p.id) || O.fold(filter.query));
+    const selectedPerson = shown.length === 1 ? shown[0].id : "";
     const week = Array.from({ length:7 }, (_,offset) => O.addDays(U.week,offset));
     const today = O.today();
     const shiftCard = (shift, showName = false) => {
@@ -2369,7 +2370,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       (U.cloud && U.canEdit("owner") ? button("Share hours","cloud-share",{glyph:"copy"}) : "") + button("Print week","print",{glyph:"print"})) +
       actions + overview +
       `<section class="card">
-      <div class="week-tools"><div class="button-row">${weekBtns}<strong class="week-label">${H(showRange(U.week))}</strong></div><div class="button-row">${filterDate("week-jump","Go to date",U.week,{id:"week-jump","data-filter":false,min:"1900-01-08",max:"9999-12-24"})}${filterSelect("company","Company",[["","All companies"],...companies.map(c=>[c,c])],filter.company)}${filterSelect("personId","Employee",[["","All employees"],...roster.filter(p=>!filter.company||p.company===filter.company).map(p=>[p.id,`${p.name} · ${p.code}`])],filter.personId)}</div></div>
+      <div class="week-tools"><div class="button-row">${weekBtns}<strong class="week-label">${H(showRange(U.week))}</strong></div><div class="button-row">${filterDate("week-jump","Go to date",U.week,{id:"week-jump","data-filter":false,min:"1900-01-08",max:"9999-12-24"})}${filterSelect("company","Company",[["","All companies"],...companies.map(c=>[c,c])],filter.company)}</div></div>
       <div class="toolbar">${search(filter.query,"Search by employee name or code…")}</div>
       ${shown.length ? grid + agenda + log + footer : noResults}</section>`;
   }
@@ -2508,7 +2509,12 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     navigate("transacciones", { productId:attr(trigger,"product"), personId:attr(trigger,"person") });
   };
   actions["employee-loans"] = trigger => { closeDialog(); navigate("devoluciones", { personId:attr(trigger,"id") }); };
-  actions["employee-schedule"] = trigger => { closeDialog(); navigate("horarios", { personId:attr(trigger,"id") }); };
+  actions["employee-schedule"] = trigger => {
+    const person = byPerson(attr(trigger,"id"));
+    if (!person) return;
+    closeDialog();
+    navigate("horarios", { query:person.code });
+  };
 
   const quickTypes = [["receipt","Stock receipt"],["consume","Stock issue"],["checkout","Employee loan"],
     ["return","Loan return"],["adjust","Inventory count adjustment"]];
@@ -2608,7 +2614,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const day = record?.date ?? (attr(trigger,"date") || (showToday ? O.today() : U.week));
     const matchingPeople = U.hoursPeople();
     const onlyMatch = matchingPeople.length === 1 ? matchingPeople[0].id : "";
-    const personId = record?.personId ?? (attr(trigger,"person") || U.filters.horarios.personId || onlyMatch);
+    const personId = record?.personId ?? (attr(trigger,"person") || onlyMatch);
     const timeInput = (label, key, value) => textField(label,key,value,{required:true,type:"time"});
     const extras = record ? button("Delete","delete-shift",{glyph:"trash",style:"small",data:{"data-id":record.id}}) : "";
     dialog({
@@ -3008,11 +3014,13 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     const noun = person ? "employee" : "item";
     const archived = !item.active;
     const label = archived ? "Restore" : "Archive";
+    const hasHistory = history(U.state);
     dialog({
       title:label + " " + noun, subtitle:item.name, label:label + " " + noun,
       body:'<p class="dialog-message">' + (archived ? "This record will appear in active lists again." :
-        "This hides the record from active lists and keeps its history available. You can restore it later.") + '</p>',
-      extra:!history(U.state) && U.canEdit("owner") ?
+        "This hides the record from active lists and keeps its history available. You can restore it later.") +
+        (hasHistory ? " Records with hours or transactions cannot be deleted." : "") + '</p>',
+      extra:!hasHistory && U.canEdit("owner") ?
         button("Delete permanently","record-delete",{style:"small danger",data:{"data-kind":kind,"data-id":id}}) : "",
       onSubmit:async () => {
         await changeData(state => {
@@ -3024,9 +3032,13 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       }
     });
   }
-  U.removalButton = (kind,item) => editable(kind) ?
-    button(U.canEdit("owner") ? (item.active ? "Archive or delete" : "Restore or delete") : (item.active ? "Archive" : "Restore"),"record-removal",
-      {style:"small",data:{"data-kind":kind,"data-id":item.id}}) : "";
+  U.removalButton = (kind,item,compact = false) => {
+    if (!editable(kind)) return "";
+    const label = U.canEdit("owner") ? (item.active ? "Archive or delete" : "Restore or delete") : (item.active ? "Archive" : "Restore");
+    const data = {"data-kind":kind,"data-id":item.id};
+    return compact ? U.iconButton(label,"record-removal",item.active ? "trash" : "return",data) :
+      button(label,"record-removal",{style:"small",data});
+  };
   U.actions["record-removal"] = trigger => recordRemoval(trigger.dataset.kind,trigger.dataset.id);
   U.actions["record-delete"] = trigger => {
     if (!U.canEdit("owner")) return;
@@ -3037,14 +3049,17 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     if (!item) return;
     dialog({
       title:"Permanently delete " + (person ? "employee" : "item"), subtitle:item.name,
-      body:'<p class="dialog-message">This removes the record permanently. Only records without history can be deleted.</p>',
+      body:'<p class="dialog-message">' + (person ?
+        "This permanently removes the profile. Profiles with hours, transactions, or a linked login must be archived or unlinked first." :
+        "This permanently removes the item. Items with transactions must be archived instead.") + '</p>',
       label:"Delete permanently", danger:true,
       onSubmit:async () => {
         await changeData(state => {
           const history = state.moves.some(move => (person ? move.personId : move.productId) === id) ||
             (person && state.shifts.some(entry => entry.personId === id));
           O.requireCondition(!history,"This record has history. Archive it to keep its records available.");
-          O.requireCondition(state[list].some(record => record.id === id),"This record no longer exists.");
+          const current = state[list].find(record => record.id === id);
+          O.requireCondition(current && JSON.stringify(current) === JSON.stringify(item),"This record changed. Open it again before deleting.");
           state[list] = state[list].filter(record => record.id !== id);
         });
         return "Record deleted.";
