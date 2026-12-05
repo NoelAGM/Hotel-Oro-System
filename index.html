@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14292d">
+  <meta name="theme-color" content="#10292d">
   <meta name="description" content="Hotel ORO operations portal for inventory, transactions, employees, and hours.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src https://nfnslqmmyvztgosdjots.supabase.co">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2314292d'/%3E%3Cpath d='M12 36h24M16 36V17l8-5 8 5v19M21 22h6m-6 5h6m-4 9v-4h2v4' fill='none' stroke='%23d5a35b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -589,6 +589,162 @@ tbody tr:hover > td { background: #f8fbf8; }
 @media (max-width: 800px) { .main { padding-top: 25px; } }
 @media (max-width: 600px) { .page-head h1 { font-size: 1.9rem; } .paper-intro { gap: 12px; } .metric { padding: 14px 11px; } }
 
+/* Operations workspace refresh */
+:root {
+  --nav: #10292d;
+  --nav-muted: #b7cfca;
+  --ink: #29433f;
+  --ink-strong: #102e30;
+  --muted: #526d69;
+  --faint: #667f7a;
+  --line: #dce8e2;
+  --bg: #f3f7f5;
+  --brand: #09685d;
+  --brand-hover: #075248;
+  --soft-brand: #e7f4ed;
+  --gold: #d3a55a;
+  --gold-soft: #fbf2e2;
+  --radius: 18px;
+  --shadow: 0 2px 4px #153c3210, 0 12px 32px #153c3208;
+  --sidebar: 258px;
+}
+body { background: radial-gradient(circle at 88% -12%, #e4f1e9 0, transparent 38%), var(--bg); }
+.sidebar { padding: 29px 16px 18px; background: linear-gradient(165deg,#1b4142 0%,#10292d 52%,#0b2028 100%); border-right: 1px solid #25494a; }
+.brand { gap: 12px; padding: 0 7px; }
+.brand-mark { width: 45px; height: 45px; border-radius: 13px; background: linear-gradient(145deg,#ecc684,#bf8939); box-shadow: inset 0 1px 0 #fff9, 0 8px 20px #061b2080; }
+.brand strong { font-size: 1.14rem; }
+.brand small { font-size: .78rem; color: #c4d8d0; }
+.sidebar nav { margin-top: 37px; }
+.nav-group + .nav-group { margin-top: 29px; }
+.nav-label { margin-bottom: 9px; color: #b8cbc4; font-size: .72rem; letter-spacing: .14em; }
+.nav-link { min-height: 46px; margin: 4px 0; padding: 10px 12px; font-size: .92rem; border-radius: 11px; color: #d4e3de; }
+.nav-link .icon { width: 18px; height: 18px; }
+.nav-link:hover { background: #274f4e; }
+.nav-link[aria-current="page"] { background: #31605a; border-color: #5b8477; box-shadow: inset 4px 0 0 var(--gold), 0 4px 13px #071c1b2b; }
+.nav-link[aria-current="page"] .icon { color: #f4d49a; }
+.storage-panel { border-radius: 13px; background: #1b3b3d; border-color: #3b6260; }
+.storage-icon { background: #315d54; }
+.topbar { position: sticky; top: 0; z-index: 7; min-height: 70px; background: #fffffff2; backdrop-filter: blur(16px); border-bottom-color: #dce7e0; }
+.breadcrumb, .header-date { font-size: .9rem; }
+.main { max-width: 1580px; padding-top: 34px; }
+.page-head h1 { font-size: clamp(2rem,2.8vw,2.55rem); letter-spacing: -.055em; }
+.page-head p { font-size: .98rem; }
+.dashboard-hero { position: relative; isolation: isolate; overflow: hidden; align-items: center; min-height: 214px; padding: clamp(25px,3vw,42px); border: 1px solid #35625c; border-radius: 24px; color: #fff; background: radial-gradient(circle at 82% -15%,#477b6d 0,#24524f 34%,#112f32 72%,#0c252b 100%); box-shadow: 0 18px 36px #0c382d23; }
+.dashboard-hero::after { content: ""; position: absolute; z-index: -1; width: 400px; height: 400px; right: -120px; top: -210px; border: 1px solid #d9b47138; border-radius: 50%; box-shadow: 0 0 0 64px #d9b47112, 0 0 0 128px #d9b4710a; pointer-events: none; }
+.dashboard-hero-copy { max-width: 600px; }
+.hero-eyebrow, .hero-action-label { display: block; color: #e7c68f; font-size: .74rem; font-weight: 760; letter-spacing: .17em; }
+.hero-eyebrow { margin-bottom: 12px; }
+.dashboard-hero h1 { color: #fff; font-size: clamp(2.15rem,3.15vw,3.2rem); line-height: 1.08; }
+.dashboard-hero p { color: #d6e9e1; font-size: 1.02rem; margin-top: 11px; }
+.dashboard-hero .page-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: min(380px,42%); gap: 9px; align-items: stretch; }
+.dashboard-hero .page-actions .hero-action-label, .dashboard-hero .page-actions .btn.primary { grid-column: 1/-1; }
+.dashboard-hero .page-actions .btn { min-height: 43px; padding-inline: 12px; color: #f5fbf7; background: #ffffff1a; border-color: #d2e8db5c; }
+.dashboard-hero .page-actions .btn:hover { background: #ffffff2b; border-color: #f4e7ca; }
+.dashboard-hero .page-actions .btn.primary { min-height: 48px; color: #1e382f; background: #edc47b; border-color: #edc47b; box-shadow: 0 5px 18px #0a202a4d; }
+.dashboard-hero .page-actions .btn.primary:hover { color: #16342d; background: #f3d397; border-color: #f3d397; }
+.kpis { gap: 14px; margin-bottom: 18px; }
+.card, .metric { border-radius: var(--radius); box-shadow: var(--shadow); }
+.metric { position: relative; align-items: flex-start; gap: 14px; min-height: 145px; padding: 21px 18px; background: linear-gradient(155deg,#fff 68%,#f6faf7); border-top: 3px solid #b7d4c3; }
+.metric:nth-child(2) { border-top-color: #d3a55a; }
+.metric:nth-child(3) { border-top-color: #79aaa0; }
+.metric:nth-child(4) { border-top-color: #47977c; }
+.metric > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.metric strong { order: -1; margin: -2px 0 7px; font-size: clamp(1.8rem,2.3vw,2.2rem); }
+.metric-label { font-size: .88rem; font-weight: 700; color: #2a4741; }
+.metric small { margin-top: 5px; font-size: .8rem; line-height: 1.35; }
+.metric .tile { width: 40px; height: 40px; border-radius: 12px; }
+.overview-grid { gap: 16px; margin-bottom: 18px; }
+.card-head { padding: 21px 22px 16px; }
+.card-head h2, .card-head h3 { font-size: 1.11rem; }
+.card-head p { font-size: .87rem; }
+.card-body { padding: 0 22px 22px; }
+.chart { height: 185px; }
+.gridlines i { border-top-color: #dce8e2; }
+.bar { border-radius: 7px 7px 0 0; }
+.alerts { padding-inline: 22px; }
+.alert-row { padding-block: 13px; border-bottom-color: #e8efeb; }
+.card-foot { padding-inline: 22px; }
+.btn { min-height: 42px; padding-inline: 15px; border-radius: 10px; font-size: .89rem; }
+.btn.small { min-height: 36px; }
+.btn.primary { box-shadow: 0 5px 14px #0a5d4e25; }
+.control { min-height: 43px; font-size: .93rem; }
+.toolbar { padding: 16px 20px; gap: 10px; border-bottom-color: #e6eee8; }
+.search { max-width: 460px; }
+.table-wrap { scrollbar-color: #9db8ac #eef4ef; }
+@media (min-width: 621px) {
+  .detail-table { min-width: 940px; }
+  .detail-table td:first-child { min-width: 205px; }
+}
+th { padding: 13px 16px; font-size: .83rem; background: #edf4ef; color: #48635b; }
+td { padding: 13px 16px; font-size: .9rem; border-top-color: #e7eee9; }
+tbody tr:hover > td { background: #f3f9f5; }
+.entity-title { font-size: .9rem; }
+.entity-sub { font-size: .78rem; }
+.hours-actions { position: relative; overflow: hidden; padding: 23px 25px; border-color: #285b52; color: #fff; background: linear-gradient(110deg,#123a3b 0%,#0e6258 100%); box-shadow: 0 12px 27px #14463a1c; }
+.hours-actions::after { content: ""; position: absolute; width: 180px; height: 180px; right: -110px; top: -95px; border: 1px solid #ffffff2c; border-radius: 50%; pointer-events: none; }
+.hours-actions strong { font-size: 1.13rem; }
+.hours-actions p { color: #d5eee5; font-size: .9rem; }
+.hours-actions .button-row { position: relative; z-index: 1; }
+.hours-actions .btn { color: #f8fffb; background: #ffffff19; border-color: #d1e7dc7d; }
+.hours-actions .btn:hover:not(:disabled) { color: #fff; background: #ffffff2c; border-color: #fff9; }
+.hours-actions .btn.primary { color: #15372f; background: #efc77e; border-color: #efc77e; box-shadow: none; }
+.hours-actions .btn.primary:hover:not(:disabled) { color: #143329; background: #f3d397; border-color: #f3d397; }
+.hours-overview { gap: 11px; }
+.hours-overview > div { padding: 17px 19px; border-radius: 13px; background: #fff; box-shadow: 0 2px 8px #173b2b09; }
+.hours-overview strong { font-size: 1.7rem; }
+.hours-overview span { margin-top: 4px; font-size: .83rem; }
+.week-tools { padding: 15px 19px; border-bottom-color: #e5eee7; }
+.week-label { font-size: 1rem; }
+.schedule-desktop .table-wrap { max-height: min(72vh, 760px); overflow: auto; }
+.schedule-grid { min-width: 950px; }
+.schedule-grid thead th { position: sticky; top: 0; z-index: 2; background: #edf4ef; box-shadow: 0 1px 0 #dce8e2; }
+.schedule-grid th:first-child { width: 180px; left: 0; z-index: 3; }
+.schedule-grid td:first-child, .read-grid tbody th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: inset -1px 0 #dce8e2; }
+.schedule-grid tbody tr:nth-child(even) td { background: #fbfdfb; }
+.schedule-grid tbody tr:nth-child(even) td:first-child { background: #fbfdfb; }
+.schedule-grid tbody tr:hover td, .schedule-grid tbody tr:hover td:first-child { background: #f1f8f3; }
+.schedule-grid td { height: 64px; border-right-color: #e7eee9; }
+.schedule-grid th.today { background: #dff0e7; }
+.shift.work { padding: 7px 8px; border-radius: 8px; background: #e4f4ea; border-color: #b8dfc8; color: #145d49; }
+.shift.work small { color: #376c57; }
+.shift:hover { border-color: #64ae83; }
+.shift-empty { border-radius: 8px; border-color: #c8dfd0; }
+.schedule-footer { padding: 13px 19px; border-top-color: #e5eee7; }
+.dialog { border-radius: 20px; box-shadow: 0 26px 90px #0d2c3152; }
+.dialog::backdrop { background: #102c2fc2; backdrop-filter: blur(3px); }
+.dialog-head { padding: 22px 24px 17px; }
+.dialog-body { padding: 20px 24px; }
+.dialog-foot { padding: 14px 24px; background: #f4f8f5; }
+.toast { border-radius: 12px; }
+@media (max-width: 1200px) { :root { --sidebar: 228px; } .metric { padding: 17px 14px; } }
+@media (max-width: 990px) { .dashboard-hero { align-items: stretch; } .dashboard-hero .page-actions { width: 100%; max-width: 430px; } }
+@media (max-width: 620px) {
+  .main { padding: 19px 13px 38px; }
+  .topbar { min-height: 60px; }
+  .dashboard-hero { min-height: 0; padding: 24px 20px; border-radius: 20px; }
+  .dashboard-hero h1 { font-size: 2.08rem; }
+  .dashboard-hero p { font-size: .93rem; }
+  .dashboard-hero .page-actions { max-width: none; }
+  .kpis { gap: 9px; margin-bottom: 13px; }
+  .metric { gap: 8px; min-height: 113px; padding: 13px 10px; }
+  .metric .tile { width: 32px; height: 32px; }
+  .metric strong { font-size: 1.55rem; margin-bottom: 4px; }
+  .metric-label { font-size: .8rem; }
+  .metric small { font-size: .72rem; }
+  .overview-grid { gap: 12px; margin-bottom: 13px; }
+  .card-head { padding: 16px 14px 12px; }
+  .card-body { padding: 0 14px 16px; }
+  .alerts, .card-foot { padding-inline: 14px; }
+  .toolbar, .week-tools { padding: 12px; }
+  .hours-actions { padding: 20px 17px; }
+  .hours-actions .button-row { width: 100%; }
+  .hours-actions .btn { flex: 1 1 100%; }
+  .hours-overview > div { padding: 12px 9px; }
+  .hours-overview strong { font-size: 1.25rem; }
+  .hours-overview span { font-size: .72rem; }
+  .dialog-head, .dialog-body, .dialog-foot { padding-inline: 16px; }
+}
+
 @media print {
   .report-toolbar { display: none !important; }
   :root { --bg: white; }
@@ -596,7 +752,7 @@ tbody tr:hover > td { background: #f8fbf8; }
   .workspace { margin: 0; }
   .main { padding: 0; }
   .schedule-desktop { display: block; }
-  .table-wrap { overflow: visible; }
+  .table-wrap, .schedule-desktop .table-wrap { overflow: visible; max-height: none; }
   .card { box-shadow: none; }
   .schedule-grid { min-width: 0; }
   .schedule-grid td, .schedule-grid th, .shift { font-size: 8pt; padding: 3px; }
@@ -673,6 +829,37 @@ body.cloud-public .main { max-width: 1360px; padding-top: clamp(24px,5vw,76px); 
   .employee-shift { align-items: flex-start; }
   .employee-shift-total { text-align: right; }
   body.cloud-public .topbar { min-height: 64px; }
+}
+
+/* Public portal and sign-in refresh */
+body.cloud-public { background: radial-gradient(circle at 12% 8%,#e4f0e9 0,transparent 33%), #f3f7f5; }
+body.cloud-public .topbar { background: #fffffff0; }
+body.cloud-public .main { padding-top: clamp(32px,5vw,70px); }
+.cloud-home { max-width: 1180px; gap: 28px; grid-template-columns: minmax(0,1.33fr) minmax(360px,.9fr); }
+.cloud-intro { position: relative; isolation: isolate; overflow: hidden; min-height: 430px; border: 1px solid #35635b; border-radius: 26px; background: radial-gradient(circle at 86% 0,#447e6d 0,#245450 35%,#102f33 76%); box-shadow: 0 20px 45px #153f3422; }
+.cloud-intro::after { content: ""; position: absolute; z-index: -1; width: 400px; height: 400px; right: -190px; top: -180px; border: 1px solid #e7c58452; border-radius: 50%; box-shadow: 0 0 0 75px #e7c58412,0 0 0 150px #e7c5840a; pointer-events: none; }
+.cloud-intro h1 { max-width: 570px; font-size: clamp(2.6rem,4.8vw,4.6rem); }
+.cloud-intro p { max-width: 440px; color: #d8ece3; font-size: 1.06rem; }
+.cloud-features { gap: 9px; }
+.cloud-features span { padding: 7px 10px; border: 1px solid #e7f2e436; border-radius: 99px; background: #ffffff12; font-size: .83rem; }
+.cloud-auth { border: 1px solid #d8e6de; border-radius: 24px; background: #fff; box-shadow: 0 14px 40px #153d3014; padding: clamp(26px,3.6vw,48px); }
+.cloud-auth h2 { color: var(--ink-strong); font-size: 1.55rem; }
+.cloud-auth p { line-height: 1.5; }
+.cloud-role-tabs { gap: 8px; }
+.cloud-role-tabs .btn { min-height: 42px; border-radius: 10px; }
+.cloud-role-tabs [aria-pressed="true"] { background: #e3f2e8; border-color: #a9d4bd; color: #075e50; box-shadow: inset 0 0 0 1px #bfdcc7; }
+.cloud-auth-form { gap: 15px; }
+.cloud-auth-form .control { min-height: 46px; }
+.cloud-auth-form .btn.primary { min-height: 48px; }
+.cloud-view .page-head { margin-bottom: 24px; }
+.cloud-search { max-width: 460px; }
+.cloud-view .card { overflow: hidden; }
+@media (max-width: 700px) {
+  .cloud-home { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .cloud-intro { min-height: 250px; padding: 30px 24px; }
+  .cloud-intro h1 { font-size: clamp(2.3rem,9vw,3.4rem); }
+  .cloud-intro p { font-size: .96rem; }
+  .cloud-auth { min-height: 0; padding: 24px 20px; }
 }
 
 </style>
@@ -2233,8 +2420,9 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     ].join("");
     const alerts = low.length ? low.slice(0,4).map(p => `<button class="alert-row" type="button" data-action="product-detail" data-id="${p.id}">${entity(p.name, p.location || p.code, available(p) ? "box" : "warning", available(p) ? "amber" : "rose")}${badge(available(p) ? `${O.showQty(available(p))} available` : "Out of stock", available(p) ? "amber" : "rose")}</button>`).join("") :
       empty("Stock levels look good", "All active items are above their minimum stock level.", "check");
-    return heading("Operations overview", "Manage the warehouse and record team hours.",
-      newProduct() + newMove()) +
+    const quickActions = (U.canEdit("hours") ? button("Log hours", "shift-form", { glyph:"clock", style:"primary" }) : "") +
+      (U.canEdit("inventory") ? button("New transaction", "move-form", { glyph:"plus" }) + button("New item", "product-form", { glyph:"plus" }) : "");
+    return `<section class="page-head dashboard-hero"><div class="dashboard-hero-copy"><span class="hero-eyebrow">HOTEL ORO · OPERATIONS</span><h1>Operations overview</h1><p>Inventory, transactions, and team hours in one view.</p></div>${quickActions ? `<div class="page-actions"><span class="hero-action-label">QUICK ACTIONS</span>${quickActions}</div>` : ""}</section>` +
       `<section class="kpis" aria-label="Key metrics">${metricMarkup}</section>
       <div class="overview-grid">${activity()}<section class="card alert-card">${cardHead("Inventory alerts","Items that need attention")}<div class="alerts">${alerts}</div><div class="card-foot">${button("View inventory", "dashboard-nav", { style:"text-btn small", data:{ "data-route":"inventario", "data-filter-key":"status", "data-value":"alert" } })}</div></section></div>
       <section class="card">${cardHead("Recent transactions","Latest stock movements",routeLink("View history", "transacciones", "btn small"))}${recent.length ? movementsTable(recent,true) : empty("No transactions yet", "Receipts, issues, loans, and returns appear here.", "arrows", newMove())}</section>`;
@@ -2248,7 +2436,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       (!f.category || p.category === f.category) &&
       (!f.status || {"active":p.active,"alert":p.active && currentFlag(p) !== "good","empty":currentFlag(p) === "empty","inactive":!p.active}[f.status]));
     const body = pagination(result, items => table(["Item","Category","Location","Available","Minimum","Status",""], items.map(p =>
-      `<tr><td>${entityLink(p.name,p.code,glyphFor(p),"blue","product-detail",p.id)}</td><td data-label="Category">${H(p.category || "—")}</td><td data-label="Location">${H(p.location || "—")}</td><td class="num" data-label="Available"><strong>${O.showQty(available(p))}</strong> <small class="subtle">${H(p.unit)}</small></td><td class="num" data-label="Minimum">${O.showQty(p.min)}</td><td data-label="Status">${inventoryStatus(p)}</td><td class="actions-cell">${U.canEdit("inventory") ? iconButton("Edit item", "product-form", "edit", { "data-id":p.id }) : ""}</td></tr>`).join(""), { name:"Inventory",className:"stack-table detail-table" }),
+      `<tr><td>${entityLink(p.name,p.code,glyphFor(p),"blue","product-detail",p.id)}</td><td data-label="Category">${H(p.category || "—")}</td><td data-label="Location">${H(p.location || "—")}</td><td class="num" data-label="Available"><strong>${O.showQty(available(p))}</strong> <small class="subtle">${H(p.unit)}</small></td><td class="num" data-label="Minimum">${O.showQty(p.min)}</td><td data-label="Status">${inventoryStatus(p)}</td><td class="actions-cell">${U.canEdit("inventory") ? iconButton("Edit item", "product-form", "edit", { "data-id":p.id }) + U.removalButton("product",p,true) : ""}</td></tr>`).join(""), { name:"Inventory",className:"stack-table detail-table" }),
     all.length ? empty("No items found", "Try a different search or change the filters.", "search", clearButton()) :
       empty("Add your first item", "Add tools, accessories, equipment, or supplies to track stock.", "box", newProduct()));
     return heading("Inventory","View stock levels, locations, and minimum quantities.", exportBtn("inventario") + newProduct()) +
@@ -2361,10 +2549,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     }).join("");
     const log = shifts.length ? `<details class="hours-log"><summary>Recorded entries <strong>${shifts.length}</strong></summary>${table(["Date","Employee","Company","Clock in–out","Break","Net","Notes",""],logRows,{name:"Time entry log",className:"stack-table detail-table"})}</details>` : "";
     const noResults = roster.length
-      ? empty("No employees found","Change the search or select a different employee.","search",clearButton())
+      ? empty("No employees found","Change the name or code search, or choose another company.","search",clearButton())
       : empty("Add employees to log hours","Hours are linked to employee profiles.","calendar",U.access === "supervisor" ? "" : routeLink("Go to employees","empleados","btn primary"));
     const companies = distinct(roster.map(person => person.company));
-    const actions = U.canEdit("hours") ? `<section class="hours-actions card"><div><strong>Record hours</strong><p>Choose the fastest way for the information you have.</p></div><div class="button-row">${newShift()}${button("Same shift for many","bulk-hours",{glyph:"users"})}${U.cloud ? routeLink("Import signed sheets","paper","btn primary") : ""}</div></section>` : "";
+    const actions = U.canEdit("hours") ? `<section class="hours-actions card"><div><strong>Record hours</strong><p>Choose a way to enter time for one person or a group.</p></div><div class="button-row">${newShift()}${button("Same shift for many","bulk-hours",{glyph:"users"})}${U.cloud ? routeLink("Import signed sheets","paper","btn primary") : ""}</div></section>` : "";
     const overview = `<div class="hours-overview"><div><strong>${shown.length}</strong><span>Employees shown</span></div><div><strong>${shifts.length}</strong><span>Time entries</span></div><div><strong>${H(O.showHours([...totals.values()].reduce((a,b)=>a+b,0)))}</strong><span>Net hours</span></div></div>`;
     return heading("Hours","Review recorded time by week and company.",
       (U.cloud && U.canEdit("owner") ? button("Share hours","cloud-share",{glyph:"copy"}) : "") + button("Print week","print",{glyph:"print"})) +
