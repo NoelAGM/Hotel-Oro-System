@@ -833,7 +833,15 @@ body.cloud-public .main { max-width: 1360px; padding-top: clamp(24px,5vw,76px); 
 
 /* Public portal and sign-in refresh */
 body.cloud-public { background: radial-gradient(circle at 12% 8%,#e4f0e9 0,transparent 33%), #f3f7f5; }
-body.cloud-public .topbar { background: #fffffff0; }
+body.cloud-public .topbar { background: #fffffff0; flex-wrap: wrap; gap: 8px; }
+.portal-language { margin-inline-start: auto; max-width: 100%; width: auto; min-height: 40px; font-size: .875rem; }
+@media (max-width: 520px) {
+  body.cloud-public .topbar { padding: 10px 12px; }
+  .cloud-brand { gap: 6px; }
+  .cloud-brand small { display: none; }
+  .cloud-role-tabs .btn { flex-basis: 45%; }
+  .portal-language { max-width: 45%; }
+}
 body.cloud-public .main { padding-top: clamp(32px,5vw,70px); }
 .cloud-home { max-width: 1180px; gap: 28px; grid-template-columns: minmax(0,1.33fr) minmax(360px,.9fr); }
 .cloud-intro { position: relative; isolation: isolate; overflow: hidden; min-height: 430px; border: 1px solid #35635b; border-radius: 26px; background: radial-gradient(circle at 86% 0,#447e6d 0,#245450 35%,#102f33 76%); box-shadow: 0 20px 45px #153f3422; }
@@ -3578,19 +3586,139 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const guestView = new URL(location.href).searchParams.get("vista") === "horarios";
   const tokenFormat = /^[a-f0-9]{64}$/;
   const localLists = ["products", "people", "moves", "shifts"];
-  const portalTime = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "America/Puerto_Rico"
-  });
+  const spanish = {
+    "Skip to content": "Saltar al contenido",
+    "Operations center": "Centro de operaciones",
+    "Operations at": "Operaciones en",
+    "Track inventory, tool loans, and team hours.": "Controla el inventario, los préstamos de herramientas y las horas del equipo.",
+    "Inventory": "Inventario",
+    "Employees": "Empleados",
+    "Hours": "Horas",
+    "Owner": "Propietario",
+    "Administrator": "Administrador",
+    "Viewer": "Lector",
+    "Employee": "Empleado",
+    "Account type": "Tipo de cuenta",
+    "Username, phone, email, name, or code": "Usuario, teléfono, correo, nombre o código",
+    "Password": "Contraseña",
+    "Confirm password": "Confirmar contraseña",
+    "Email address": "Correo electrónico",
+    "Activate my account": "Activar mi cuenta",
+    "Sign in": "Iniciar sesión",
+    "Activate your account": "Activa tu cuenta",
+    "Choose the email address and password for your Hotel ORO owner account.": "Elige el correo y la contraseña de tu cuenta de propietario de Hotel ORO.",
+    "Use your private activation link to get started.": "Usa tu enlace privado de activación para comenzar.",
+    "Use the employee code from your team to see your recorded hours.": "Usa tu código de empleado para ver tus horas registradas.",
+    "View and edit team hours.": "Consulta y edita las horas del equipo.",
+    "View the operations workspace and manage employees and hours.": "Consulta las operaciones y administra los empleados y sus horas.",
+    "See the full workspace without editing records.": "Consulta todas las secciones sin editar los registros.",
+    "Sign in to manage inventory, employees, and hours.": "Inicia sesión para administrar el inventario, los empleados y las horas.",
+    "Personal access": "Acceso personal",
+    "My hours": "Mis horas",
+    "Code": "Código",
+    "Sign out": "Cerrar sesión",
+    "Previous": "Anterior",
+    "This week": "Esta semana",
+    "Next": "Siguiente",
+    "Find a week": "Buscar una semana",
+    "Weekly total": "Total semanal",
+    "Break": "Descanso",
+    "No hours recorded": "Sin horas registradas",
+    "Try another week or contact the owner.": "Prueba con otra semana o comunícate con el propietario.",
+    "Team hours": "Horas del equipo",
+    "Home": "Inicio",
+    "Read only": "Solo lectura",
+    "Connecting to Hotel ORO…": "Conectando con Hotel ORO…",
+    "Search employees": "Buscar empleados",
+    "Enter a name": "Escribe un nombre",
+    "Loading hours…": "Cargando horas…",
+    "Last updated": "Última actualización",
+    "No matching employees": "No se encontraron empleados",
+    "No hours recorded this week": "Sin horas registradas esta semana",
+    "Try a different name.": "Prueba con otro nombre.",
+    "Recorded hours will appear here.": "Las horas registradas aparecerán aquí.",
+    "No entries this week.": "Sin registros esta semana.",
+    "Weekly hours": "Horas semanales",
+    "worked in total": "trabajadas en total",
+    "Incomplete hours link": "Enlace de horas incompleto",
+    "Ask the owner for the current hours link.": "Pide al propietario el enlace actualizado.",
+    "Hours lookup": "Consulta de horas",
+    "Try opening this link again in a moment.": "Vuelve a abrir el enlace en unos momentos.",
+    "Could not sign out. Try again.": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+    "Your profile is unavailable. Contact the owner.": "Tu perfil no está disponible. Comunícate con el propietario.",
+    "Check your sign-in details and try again.": "Verifica tus datos de acceso e inténtalo de nuevo.",
+    "Sign-in is unavailable. Try again shortly.": "El acceso no está disponible. Inténtalo en unos momentos.",
+    "Could not start your session. Try again.": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+    "This account does not have access to Hotel ORO.": "Esta cuenta no tiene acceso a Hotel ORO.",
+    "This account does not have access to this section.": "Esta cuenta no tiene acceso a esta sección.",
+    "This hours link is unavailable.": "Este enlace de horas no está disponible.",
+    "Could not connect to Hotel ORO. Check your connection and try again.": "No se pudo conectar con Hotel ORO. Verifica tu conexión e inténtalo de nuevo.",
+    "Failed to fetch": "No se pudo conectar. Verifica tu conexión.",
+    "Passwords must match.": "Las contraseñas deben coincidir.",
+    "Check the information and try again.": "Revisa la información e inténtalo de nuevo.",
+    "Could not open Hotel ORO.": "No se pudo abrir Hotel ORO.",
+    "Could not activate the account. Try again in a moment.": "No se pudo activar la cuenta. Inténtalo en unos momentos.",
+    "This activation link is unavailable.": "Este enlace de activación no está disponible.",
+    "Use a valid email and a password of 12 to 72 characters.": "Usa un correo válido y una contraseña de 12 a 72 caracteres.",
+    "Account activation is temporarily unavailable.": "La activación de cuentas no está disponible temporalmente.",
+    "This activation link expired, was already used, or is in progress.": "Este enlace de activación venció, ya se usó o está en uso.",
+    "Check the email and password. If you already started activation, use the same details.": "Revisa el correo y la contraseña. Si ya comenzaste la activación, usa los mismos datos.",
+    "Could not finish activation. Try again with the same details.": "No se pudo completar la activación. Inténtalo de nuevo con los mismos datos."
+  };
+  const preferenceKey = "hotel-oro-portal-language";
+  let preference = "auto";
+  try {
+    const saved = localStorage.getItem(preferenceKey);
+    if (saved === "es" || saved === "en") preference = saved;
+  } catch { /* Storage may be disabled on shared devices. */ }
+
+  function language() {
+    if (preference !== "auto") return preference;
+    return /^es(?:-|$)/i.test(navigator.language) ? "es" : "en";
+  }
+  function t(label) {
+    return language() === "es" && Object.hasOwn(spanish, label) ? spanish[label] : label;
+  }
+  const spanishDates = {
+    short: {year:"numeric", month:"short", day:"numeric"},
+    date: {month:"short", day:"numeric"},
+    weekday: {weekday:"short"},
+    day: {weekday:"long", day:"numeric", month:"short"}
+  };
+  function portalDate(value, variant) {
+    if (language() === "en" || !O.isDay(value)) return date(value, variant);
+    return O.fromDay(value).toLocaleDateString("es-PR", {...spanishDates[variant], timeZone:"UTC"});
+  }
+  function portalRange(start) {
+    return portalDate(start, "date") + " – " + portalDate(O.addDays(start, 6), "short");
+  }
+
   let client, localSnapshot, setupComplete, started = false, loginRole = "owner";
 
   function localHasData(state) {
     return Boolean(state && (localLists.some(key => state[key]?.length) || state.settings?.weeklyMinutes !== O.blank().settings.weeklyMinutes));
   }
 
-  function shell(content, adminLink = "") {
+  function shell(content, adminLink = "", onLanguageChange) {
+    document.documentElement.lang = language();
+    $(".skip-link").textContent = t("Skip to content");
     document.body.classList.add("cloud-public");
-    $("#topbar").innerHTML = `<a class="cloud-brand" href="${H(config.home)}"><span class="brand-mark">${icon("hotel")}</span><span>Hotel ORO<small>Operations center</small></span></a>${adminLink}`;
+    $("#topbar").innerHTML = `<a class="cloud-brand" href="${H(config.home)}"><span class="brand-mark">${icon("hotel")}</span><span>Hotel ORO<small>${t("Operations center")}</small></span></a>
+      <select id="portal-language" class="control portal-language" aria-label="Language / Idioma">
+        <option value="auto">${language() === "es" ? "Automático" : "Automatic"}</option>
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>${adminLink}`;
     $("#main").innerHTML = content;
+    const picker = $("#portal-language");
+    picker.hidden = !onLanguageChange;
+    picker.value = preference;
+    picker.addEventListener("change", () => {
+      preference = picker.value;
+      try { localStorage.setItem(preferenceKey, preference); } catch { /* Use in memory. */ }
+      onLanguageChange();
+      $("#portal-language")?.focus();
+    });
   }
 
   function apiError(error, fallback) {
@@ -3962,6 +4090,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       } catch { /* The owner can also import a backup from the data page. */ }
     }
     started = true;
+    document.documentElement.lang = "en";
+    $(".skip-link").textContent = "Skip to content";
     U.access = access;
     U.cloud = cloudUI;
     O.storage = storage;
@@ -3972,10 +4102,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     });
   }
 
-  const privateLogout = '<button class="btn small" type="button" id="portal-logout">Sign out</button>';
+  const privateLogout = () => '<button class="btn small" type="button" id="portal-logout">' + t("Sign out") + '</button>';
 
   function portalError(error) {
-    shell(`<section class="cloud-view"><p class="error" role="alert">${H(error.message)}</p>${privateLogout}</section>`);
+    shell(`<section class="cloud-view"><p class="error" role="alert">${H(t(error.message))}</p>${privateLogout()}</section>`, "", () => portalError(error));
   }
 
   function bindPrivatePortal({ render, refresh, getWeek, setWeek, canNavigate = () => true }) {
@@ -4012,7 +4142,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (error) throw error;
         location.assign(config.home);
       } catch {
-        U.notify("Could not sign out. Try again.", true);
+        U.notify(t("Could not sign out. Try again."), true);
       } finally { logout.disabled = false; }
     });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -4024,9 +4154,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     let current = initial;
     let week = O.monday(O.today());
     let refreshing = false;
-    document.title = "Hotel ORO | My hours";
+
     document.body.classList.add("cloud-public");
     function render() {
+      document.title = "Hotel ORO | " + t("My hours");
       const person = current.people[0];
       if (!person) {
         portalError(new Error("Your profile is unavailable. Contact the owner."));
@@ -4037,19 +4168,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         .sort((a,b)=>a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
       const total = items.reduce((sum,shift)=>sum+O.duration(shift),0);
       const list = items.length ? items.map(shift => "<article class=\"card employee-shift\"><div><strong>" +
-        H(prettify(date(shift.date,"day"))) + " · " + H(date(shift.date,"date")) +
+        H(prettify(portalDate(shift.date,"day"))) +
         "</strong><p>" + H(shift.start) + "–" + H(shift.end) + (shift.end < shift.start ? " +1" : "") +
         "</p></div><div class=\"employee-shift-total\"><strong>" + H(O.showHours(O.duration(shift))) +
-        "</strong><small>Break " + String(shift.pause) + " min</small></div></article>").join("") :
-        empty("No hours recorded",
-          "Try another week or contact the owner.","calendar");
+        "</strong><small>" + t("Break") + " " + String(shift.pause) + " min</small></div></article>").join("") :
+        empty(t("No hours recorded"),
+          t("Try another week or contact the owner."),"calendar");
       shell("<section class=\"cloud-view employee-portal\"><div class=\"page-head\"><div>" +
-        badge("Personal access","blue","user") + "<h1>My hours</h1><p>" + H(person.name) +
-        " · Code " + H(person.code) + "</p></div><div class=\"page-actions\"><button class=\"btn small\" type=\"button\" id=\"portal-logout\">Sign out</button></div></div>" +
-        "<section class=\"card\"><div class=\"week-tools\"><div class=\"button-row\"><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"-7\">Previous</button>" +
-        "<button class=\"btn small\" type=\"button\" data-portal=\"today\">This week</button><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"7\">Next</button>" +
-        "<strong class=\"week-label\">" + H(showRange(week)) + "</strong></div><label class=\"field employee-week\"><span>Find a week</span><input class=\"control\" id=\"portal-week\" type=\"date\" value=\"" + H(week) + "\"></label></div>" +
-        "<div class=\"employee-shifts\">" + list + "</div><footer class=\"schedule-footer\">Weekly total: " + H(O.showHours(total)) + "</footer></section></section>");
+        badge(t("Personal access"),"blue","user") + "<h1>" + t("My hours") + "</h1><p>" + H(person.name) +
+        " · " + t("Code") + " " + H(person.code) + "</p></div><div class=\"page-actions\"><button class=\"btn small\" type=\"button\" id=\"portal-logout\">" + t("Sign out") + "</button></div></div>" +
+        "<section class=\"card\"><div class=\"week-tools\"><div class=\"button-row\"><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"-7\">" + t("Previous") + "</button>" +
+        "<button class=\"btn small\" type=\"button\" data-portal=\"today\">" + t("This week") + "</button><button class=\"btn small\" type=\"button\" data-portal=\"week\" data-delta=\"7\">" + t("Next") + "</button>" +
+        "<strong class=\"week-label\">" + H(portalRange(week)) + "</strong></div><label class=\"field employee-week\"><span>" + t("Find a week") + "</span><input class=\"control\" id=\"portal-week\" type=\"date\" value=\"" + H(week) + "\"></label></div>" +
+        "<div class=\"employee-shifts\">" + list + "</div><footer class=\"schedule-footer\">" + t("Weekly total") + ": " + H(O.showHours(total)) + "</footer></section></section>", "", render);
     }
     async function refresh() {
       if (refreshing || document.activeElement?.id === "portal-week") return;
@@ -4071,46 +4202,50 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
 
   function loginView(proof = "", message = "") {
-    document.title = "Hotel ORO | Operations center";
+    document.title = "Hotel ORO | " + t("Operations center");
     const activating = Boolean(proof && !setupComplete);
     const selectedRole = activating ? "owner" : loginRole;
     const employee = selectedRole === "employee_hours";
     const roleName = {owner:"Owner",employee_hours:"Employee",admin_hours:"Supervisor",administrator:"Administrator",viewer:"Viewer"}[selectedRole];
-    const roleTabs = setupComplete === false ? "" : `<div class="cloud-role-tabs" role="group" aria-label="Account type">
-      <button type="button" class="btn small" data-login-role="owner" aria-pressed="${selectedRole==="owner"}">Owner</button>
+    const roleTabs = setupComplete === false ? "" : `<div class="cloud-role-tabs" role="group" aria-label="${t("Account type")}">
+      <button type="button" class="btn small" data-login-role="owner" aria-pressed="${selectedRole==="owner"}">${t("Owner")}</button>
       <button type="button" class="btn small" data-login-role="admin_hours" aria-pressed="${selectedRole==="admin_hours"}">Supervisor</button>
-      <button type="button" class="btn small" data-login-role="administrator" aria-pressed="${selectedRole==="administrator"}">Administrator</button>
-      <button type="button" class="btn small" data-login-role="viewer" aria-pressed="${selectedRole==="viewer"}">Viewer</button>
-      <button type="button" class="btn small" data-login-role="employee_hours" aria-pressed="${selectedRole==="employee_hours"}">Employee</button></div>`;
+      <button type="button" class="btn small" data-login-role="administrator" aria-pressed="${selectedRole==="administrator"}">${t("Administrator")}</button>
+      <button type="button" class="btn small" data-login-role="viewer" aria-pressed="${selectedRole==="viewer"}">${t("Viewer")}</button>
+      <button type="button" class="btn small" data-login-role="employee_hours" aria-pressed="${selectedRole==="employee_hours"}">${t("Employee")}</button></div>`;
     const identity = activating
-      ? '<label class="field"><span>Email address</span><input class="control" name="identity" type="email" maxlength="254" autocomplete="username" required></label>'
-      : '<label class="field"><span>Username, phone, email, name, or code</span><input class="control" name="identity" type="text" maxlength="254" autocomplete="username" required></label>';
+      ? '<label class="field"><span>' + t("Email address") + '</span><input class="control" name="identity" type="email" maxlength="254" autocomplete="username" required></label>'
+      : '<label class="field"><span>' + t("Username, phone, email, name, or code") + '</span><input class="control" name="identity" type="text" maxlength="254" autocomplete="username" required></label>';
     const form = `<form class="cloud-auth-form" id="cloud-access-form">
       ${identity}
-      <label class="field"><span>Password</span><input class="control" name="password" type="password" maxlength="72" ${activating ? 'minlength="12"' : ""} autocomplete="${activating ? "new-password" : "current-password"}" required></label>
-      ${activating ? '<label class="field"><span>Confirm password</span><input class="control" name="confirm" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>' : ""}
-      <p id="cloud-access-message" class="error" role="alert" ${message ? "" : "hidden"}>${H(message)}</p>
-      ${button(activating ? "Activate my account" : "Sign in",null,{style:"primary",type:"submit"})}
+      <label class="field"><span>${t("Password")}</span><input class="control" name="password" type="password" maxlength="72" ${activating ? 'minlength="12"' : ""} autocomplete="${activating ? "new-password" : "current-password"}" required></label>
+      ${activating ? '<label class="field"><span>' + t("Confirm password") + '</span><input class="control" name="confirm" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>' : ""}
+      <p id="cloud-access-message" class="error" role="alert" ${message ? "" : "hidden"}>${H(t(message))}</p>
+      ${button(activating ? t("Activate my account") : t("Sign in"),null,{style:"primary",type:"submit"})}
     </form>`;
     shell(`<div class="cloud-home">
       <section class="cloud-intro">
-        <h1>Operations at<br>Hotel ORO</h1>
-        <p>Track inventory, tool loans, and team hours.</p>
-        <div class="cloud-features"><span>${icon("box")}Inventory</span><span>${icon("users")}Employees</span><span>${icon("calendar")}Hours</span></div>
+        <h1>${t("Operations at")}<br>Hotel ORO</h1>
+        <p>${t("Track inventory, tool loans, and team hours.")}</p>
+        <div class="cloud-features"><span>${icon("box")}${t("Inventory")}</span><span>${icon("users")}${t("Employees")}</span><span>${icon("calendar")}${t("Hours")}</span></div>
       </section>
       <section class="card cloud-auth">
         ${tile(activating ? "shield" : "user","blue")}
-        <h2>${activating ? "Activate your account" : H(roleName)}</h2>
-        <p>${activating ? "Choose the email address and password for your Hotel ORO owner account." :
-          setupComplete === false ? "Use your private activation link to get started." :
-          employee ? "Use the employee code from your team to see your recorded hours." :
-          selectedRole === "admin_hours" ? "View and edit team hours." :
-          selectedRole === "administrator" ? "View the operations workspace and manage employees and hours." :
-          selectedRole === "viewer" ? "See the full workspace without editing records." :
-          "Sign in to manage inventory, employees, and hours."}</p>
-        ${activating || setupComplete !== false ? roleTabs + form : message ? `<p class="error" role="alert">${H(message)}</p>` : ""}
+        <h2>${activating ? t("Activate your account") : H(t(roleName))}</h2>
+        <p>${activating ? t("Choose the email address and password for your Hotel ORO owner account.") :
+          setupComplete === false ? t("Use your private activation link to get started.") :
+          employee ? t("Use the employee code from your team to see your recorded hours.") :
+          selectedRole === "admin_hours" ? t("View and edit team hours.") :
+          selectedRole === "administrator" ? t("View the operations workspace and manage employees and hours.") :
+          selectedRole === "viewer" ? t("See the full workspace without editing records.") :
+          t("Sign in to manage inventory, employees, and hours.")}</p>
+        ${activating || setupComplete !== false ? roleTabs + form : message ? `<p class="error" role="alert">${H(t(message))}</p>` : ""}
       </section>
-    </div>`);
+    </div>`, "", () => {
+      const fields = Array.from(document.querySelectorAll("#cloud-access-form input"));
+      loginView(proof, message);
+      for (const field of fields) $("#cloud-access-form").elements[field.name].value = field.value;
+    });
     document.querySelectorAll("[data-login-role]").forEach(tab => tab.addEventListener("click", () => {
       loginRole = tab.dataset.loginRole;
       loginView();
@@ -4125,6 +4260,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const email = identityValue.toLowerCase();
       const password = String(fields.get("password"));
       submit.disabled = true;
+      $("#portal-language").disabled = true;
       alert.hidden = true;
       try {
         if (activating) {
@@ -4156,33 +4292,49 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (activating && setupComplete) {
           loginView("",error.message);
         } else {
-          alert.textContent = error.message;
+          message = error.message;
+          alert.textContent = t(message);
           alert.hidden = false;
         }
-      } finally { submit.disabled = false; }
+      } finally {
+        submit.disabled = false;
+        const picker = $("#portal-language");
+        if (picker) picker.disabled = false;
+      }
     });
   }
 
   function scheduleViewer(connection) {
     const token = location.hash.slice(1);
     let week = O.monday(O.today()), current, counter = 0;
-    document.title = "Hotel ORO | Team hours";
-    const admin = `<a class="btn small cloud-admin" href="${H(config.home)}">Home</a>`;
-    shell(`<section class="cloud-view">
-      <div class="page-head"><div><div class="cloud-view-type">${U.badge("Read only","blue","eye")}</div><h1>Team hours</h1><p id="shared-updated" aria-live="polite">Connecting to Hotel ORO…</p></div></div>
-      <label class="field cloud-search"><span>Search employees</span><input id="shared-person-search" class="control" type="search" autocomplete="off" placeholder="Enter a name"></label>
-      <section class="card">
-        <div class="week-tools"><div class="button-row">
-          ${button("Previous","view-week",{style:"small",data:{"data-days":-7}})}${button("This week","view-today",{style:"small"})}${button("Next","view-week",{style:"small",data:{"data-days":7}})}
-        </div><strong class="week-label" id="shared-week">${H(showRange(week))}</strong></div>
-        <div id="shared-schedule" aria-live="polite"><p class="loading">Loading hours…</p></div>
-      </section>
-    </section>`,admin);
-    const target = $("#shared-schedule");
+    let target;
+    function mount() {
+      document.title = "Hotel ORO | " + t("Team hours");
+      const admin = `<a class="btn small cloud-admin" href="${H(config.home)}">${t("Home")}</a>`;
+      shell(`<section class="cloud-view">
+        <div class="page-head"><div><div class="cloud-view-type">${U.badge(t("Read only"),"blue","eye")}</div><h1>${t("Team hours")}</h1><p id="shared-updated" aria-live="polite">${t("Connecting to Hotel ORO…")}</p></div></div>
+        <label class="field cloud-search"><span>${t("Search employees")}</span><input id="shared-person-search" class="control" type="search" autocomplete="off" placeholder="${t("Enter a name")}"></label>
+        <section class="card">
+          <div class="week-tools"><div class="button-row">
+            ${button(t("Previous"),"view-week",{style:"small",data:{"data-days":-7}})}${button(t("This week"),"view-today",{style:"small"})}${button(t("Next"),"view-week",{style:"small",data:{"data-days":7}})}
+          </div><strong class="week-label" id="shared-week">${H(portalRange(week))}</strong></div>
+          <div id="shared-schedule" aria-live="polite"><p class="loading">${t("Loading hours…")}</p></div>
+        </section>
+      </section>`,admin, () => {
+        const query = $("#shared-person-search").value;
+        mount();
+        $("#shared-person-search").value = query;
+        if (current) render();
+        else refresh();
+      });
+      target = $("#shared-schedule");
+      $("#shared-person-search").addEventListener("input", render);
+    }
+    mount();
     const showShift = shift => {
       const minutes = O.duration(shift);
       const next = shift.end < shift.start ? " +1" : "";
-      return `<div class="shift read-shift work">${H(shift.start)}–${H(shift.end)}${next}<small>${O.showHours(minutes)}${shift.pause ? ` · Break ${Number(shift.pause)} min` : ""}</small></div>`;
+      return `<div class="shift read-shift work">${H(shift.start)}–${H(shift.end)}${next}<small>${O.showHours(minutes)}${shift.pause ? ` · ${t("Break")} ${Number(shift.pause)} min` : ""}</small></div>`;
     };
     function render() {
       if (!current) return;
@@ -4199,15 +4351,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
       const query = O.fold($("#shared-person-search").value);
       const staff = current.people.filter(person => O.fold(person.name).includes(query));
-      $("#shared-week").textContent = showRange(monday);
+      $("#shared-week").textContent = portalRange(monday);
       const last = new Date(current.updated_at);
-      if (Number.isFinite(last.getTime())) $("#shared-updated").textContent = "Last updated " + portalTime.format(last);
+      if (Number.isFinite(last.getTime())) $("#shared-updated").textContent = t("Last updated") + " " + last.toLocaleString(language() === "es" ? "es-PR" : "en-US", {
+        dateStyle:"medium", timeStyle:"short", timeZone:"America/Puerto_Rico"
+      });
       if (!staff.length) {
-        target.innerHTML = empty(query ? "No matching employees" : "No hours recorded this week",
-          query ? "Try a different name." : "Recorded hours will appear here.","calendar");
+        target.innerHTML = empty(query ? t("No matching employees") : t("No hours recorded this week"),
+          query ? t("Try a different name.") : t("Recorded hours will appear here."),"calendar");
         return;
       }
-      const heading = dates.map(day => `<th scope="col">${H(prettify(date(day,"weekday")))}<span class="day-date">${H(date(day,"date"))}</span></th>`).join("");
+      const heading = dates.map(day => `<th scope="col">${H(prettify(portalDate(day,"weekday")))}<span class="day-date">${H(portalDate(day,"date"))}</span></th>`).join("");
       const rows = staff.map(person => {
         const cells = dates.map(day => `<td>${(byDay.get(person.id+"|"+day) ?? []).map(showShift).join("") || '<span class="muted">—</span>'}</td>`).join("");
         return `<tr><th scope="row">${H(person.name)}</th>${cells}<td class="num"><strong>${O.showHours(totals.get(person.id)||0)}</strong></td></tr>`;
@@ -4215,18 +4369,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const cards = staff.map(person => `<section class="agenda-day"><h3>${H(person.name)} <span class="subtle">· ${O.showHours(totals.get(person.id)||0)}</span></h3>
         ${dates.map(day => {
           const entries = byDay.get(person.id+"|"+day);
-          return entries ? `<div class="cloud-mobile-day"><strong>${H(prettify(date(day,"day")))}</strong><div>${entries.map(showShift).join("")}</div></div>` : "";
-        }).join("") || '<p class="subtle">No entries this week.</p>'}</section>`).join("");
+          return entries ? `<div class="cloud-mobile-day"><strong>${H(prettify(portalDate(day,"day")))}</strong><div>${entries.map(showShift).join("")}</div></div>` : "";
+        }).join("") || `<p class="subtle">${t("No entries this week.")}</p>`}</section>`).join("");
       const visibleTotal = staff.reduce((sum,person)=>sum+(totals.get(person.id)||0),0);
-      target.innerHTML = `<div class="schedule-desktop"><div class="table-wrap" role="region" aria-label="Weekly hours" tabindex="0"><table class="schedule-grid read-grid">
-        <thead><tr><th scope="col">Employee</th>${heading}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
-        </div></div><div class="schedule-mobile">${cards}</div><footer class="schedule-footer">${O.showHours(visibleTotal)} worked in total</footer>`;
+      target.innerHTML = `<div class="schedule-desktop"><div class="table-wrap" role="region" aria-label="${t("Weekly hours")}" tabindex="0"><table class="schedule-grid read-grid">
+        <thead><tr><th scope="col">${t("Employee")}</th>${heading}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>
+        </div></div><div class="schedule-mobile">${cards}</div><footer class="schedule-footer">${O.showHours(visibleTotal)} ${t("worked in total")}</footer>`;
     }
     async function refresh() {
       const id = ++counter;
       if (!tokenFormat.test(token)) {
-        target.innerHTML = empty("Incomplete hours link","Ask the owner for the current hours link.","calendar");
-        $("#shared-updated").textContent = "Hours lookup";
+        target.innerHTML = empty(t("Incomplete hours link"),t("Ask the owner for the current hours link."),"calendar");
+        $("#shared-updated").textContent = t("Hours lookup");
         return;
       }
       try {
@@ -4237,16 +4391,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       } catch (error) {
         if (id !== counter) return;
         current = null;
-        target.innerHTML = empty(error.message,"Try opening this link again in a moment.", "warning");
-        $("#shared-updated").textContent = "Hours lookup";
+        target.innerHTML = empty(t(error.message),t("Try opening this link again in a moment."), "warning");
+        $("#shared-updated").textContent = t("Hours lookup");
       }
     }
     function changeWeek(value) {
       if (value < "1900-01-08" || value > "9999-12-20") return;
       week = value;
       current = null;
-      $("#shared-week").textContent = showRange(week);
-      target.innerHTML = '<p class="loading">Loading hours…</p>';
+      $("#shared-week").textContent = portalRange(week);
+      target.innerHTML = `<p class="loading">${t("Loading hours…")}</p>`;
       refresh();
     }
     $("#main").addEventListener("click", event => {
@@ -4254,7 +4408,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (control?.dataset.action === "view-week") changeWeek(O.addDays(week,Number(control.dataset.days)));
       else if (control?.dataset.action === "view-today") changeWeek(O.monday(O.today()));
     });
-    $("#shared-person-search").addEventListener("input", render);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     setInterval(() => { if (!document.hidden) refresh(); }, 15000);
     refresh();
@@ -4297,7 +4450,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     } catch (error) { loginView(proof,error.message); }
   }
 
-  boot().catch(error => shell(`<div class="card"><p class="error" role="alert">Could not open Hotel ORO. ${H(error.message)}</p></div>`));
+  boot().catch(error => shell(`<div class="card"><p class="error" role="alert">${t("Could not open Hotel ORO.")} ${H(t(error.message))}</p></div>`));
 })();
 
 </script>
