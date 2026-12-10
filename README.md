@@ -31,3 +31,11 @@ GitHub Pages serves `index.html`. Supabase stores the data. The migrations and E
 
 The time-clock export importer still needs a sample file from the time clock. Standard Hotel ORO imports work with their supported formats.
 
+
+### BioTouch attendance
+
+In the signed-in workspace, use **Hours → Import BioTouch** with either a **Time Card Report** or **Punch Report** exported directly as `.XLS` from the clock. Match each enrollment number to the employee’s numeric portal code. Leading zeros do not affect the match.
+
+Use the Time Card Report for routine imports because it labels IN and OUT. Use the Punch Report to check recorded punch times or import a day with exactly two distinct punches after confirming the inferred IN and OUT. Review overnight Time Card entries before saving. The importer holds missing, extra, unmapped, and conflicting punches. Check the 30-minute unpaid lunch only on applicable shifts. If a file has over 300 ready shifts, save a shorter date range and reopen the file for the next range. Already-recorded intervals are skipped.
+
+The browser reads the report locally. Confirmed shifts are stored in the authenticated workspace and are hidden from unauthenticated hours links. Apply the BioTouch Supabase migration before publishing the updated site.

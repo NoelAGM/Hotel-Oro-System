@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10292d">
   <meta name="description" content="Hotel ORO operations portal for inventory, transactions, employees, and hours.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src https://nfnslqmmyvztgosdjots.supabase.co">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; base-uri 'none'; form-action 'none'; connect-src https://nfnslqmmyvztgosdjots.supabase.co">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2314292d'/%3E%3Cpath d='M12 36h24M16 36V17l8-5 8 5v19M21 22h6m-6 5h6m-4 9v-4h2v4' fill='none' stroke='%23d5a35b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Hotel ORO | Operations</title>
   <style>
@@ -2552,7 +2552,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       ? empty("No employees found","Change the name or code search, or choose another company.","search",clearButton())
       : empty("Add employees to log hours","Hours are linked to employee profiles.","calendar",U.access === "supervisor" ? "" : routeLink("Go to employees","empleados","btn primary"));
     const companies = distinct(roster.map(person => person.company));
-    const actions = U.canEdit("hours") ? `<section class="hours-actions card"><div><strong>Record hours</strong><p>Choose a way to enter time for one person or a group.</p></div><div class="button-row">${newShift()}${button("Same shift for many","bulk-hours",{glyph:"users"})}${U.cloud ? routeLink("Import signed sheets","paper","btn primary") : ""}</div></section>` : "";
+    const actions = U.canEdit("hours") ? `<section class="hours-actions card"><div><strong>Record hours</strong><p>Choose a way to enter time for one person or a group.</p></div><div class="button-row">${newShift()}${U.cloud ? button("Import BioTouch","biotouch-open",{glyph:"upload"}) : ""}${button("Same shift for many","bulk-hours",{glyph:"users"})}${U.cloud ? routeLink("Import signed sheets","paper","btn primary") : ""}</div></section>` : "";
     const overview = `<div class="hours-overview"><div><strong>${shown.length}</strong><span>Employees shown</span></div><div><strong>${shifts.length}</strong><span>Time entries</span></div><div><strong>${H(O.showHours([...totals.values()].reduce((a,b)=>a+b,0)))}</strong><span>Net hours</span></div></div>`;
     return heading("Hours","Review recorded time by week and company.",
       (U.cloud && U.canEdit("owner") ? button("Share hours","cloud-share",{glyph:"copy"}) : "") + button("Print week","print",{glyph:"print"})) +
@@ -3932,6 +3932,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   };
 
   const cloudUI = {
+    importBioTouch:async payload => {
+      const result = await call("oro_import_biotouch_hours", payload);
+      const latest = await O.storage();
+      U.live = latest; U.state = latest;
+      O.channel?.postMessage(latest.revision);
+      return result;
+    },
     importPaperHours:async payload => {
       const result=await call("oro_import_paper_hours",payload);
       const latest=await O.storage();
@@ -4300,6 +4307,94 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   boot().catch(error => shell(`<div class="card"><p class="error" role="alert">Could not open Hotel ORO. ${H(error.message)}</p></div>`));
 })();
 
+</script>
+<script type="module">
+import { parseAttendanceReport, reviewPunches } from "./biotouch.mjs";
+const U = globalThis.OroUI;
+const {O, H, table, field} = U;
+U.actions["biotouch-open"] = () => {
+  if (!U.canEdit("hours") || !U.cloud?.importBioTouch) return;
+  const revision = U.live.revision;
+  const batchId = O.id();
+  let rows = [];
+  const inRange = (row, fields) => (!fields.from || row.date >= fields.from) &&
+    (!fields.through || row.date <= fields.through);
+  const selected = (row, i, fields) => row.entry && inRange(row,fields) &&
+    (!(row.overnight || row.inferred) || fields["confirm-"+i]);
+  U.dialog({
+    title:"Import BioTouch attendance",
+    subtitle:"Choose a Punch Report or Time Card Report .XLS from the clock. Employee codes must match BioTouch IDs.",
+    body:field("BioTouch report", '<input class="control" id="biotouch-file" type="file" accept=".xls">') +
+      '<p>Check 30 min only where an unpaid lunch applies. Approve inferred IN and OUT and overnight shifts individually. Resolve held rows against the clock or in Hours.</p>' +
+      '<div class="field-grid">'+
+        field("Save from (optional)",'<input class="control" name="from" type="date">')+
+        field("Save through (optional)",'<input class="control" name="through" type="date">')+'</div>'+
+      '<p id="biotouch-count" aria-live="polite"></p><div id="biotouch-preview"></div>',
+    label:"Save reviewed shifts",
+    disabled:true,
+    onSubmit:async fields => {
+      if (!U.canEdit("hours") || U.live.revision !== revision) {
+        throw new Error("Hours or employee profiles changed. Reopen the import and review again.");
+      }
+      const shifts = rows.flatMap((row, i) => {
+        if (!selected(row,i,fields)) return [];
+        const pause = fields["lunch-"+i] ? 30 : 0;
+        O.requireCondition(O.duration({...row.entry, pause}) > 0, "A checked lunch is as long as the shift.");
+        return [{...row.entry, pause}];
+      });
+      O.requireCondition(shifts.length > 0 && shifts.length <= 300, "Review and confirm between 1 and 300 shifts per report.");
+      const outcome = await U.cloud.importBioTouch({
+        p_expected_revision:revision, p_rows:shifts, p_batch_id:batchId
+      });
+      U.week = O.monday(shifts[0].date);
+      return outcome.already_imported ? "These shifts were already saved." : outcome.inserted + " BioTouch shifts saved.";
+    }
+  });
+  const picker = document.querySelector("#biotouch-file");
+  const preview = document.querySelector("#biotouch-preview");
+  const form = document.querySelector("#dialog-form");
+  const save = form.querySelector("button[type=submit]");
+  const count = form.querySelector("#biotouch-count");
+  const updateSave = () => {
+    const fields = Object.fromEntries(new FormData(form));
+    const total = rows.filter((row,i) => selected(row,i,fields)).length;
+    for (const [i,row] of rows.entries()) {
+      if (!row.entry) continue;
+      const net = O.duration({...row.entry,pause:fields["lunch-"+i] ? 30 : 0});
+      preview.querySelector('[data-biotouch-net="'+i+'"]').textContent = net > 0 ? O.showHours(net) : "Check lunch";
+    }
+    count.textContent = rows.length ? total+" selected to save"+(total > 300 ? " · Narrow the save dates to 300 shifts or fewer." : "") : "";
+    save.disabled = total === 0 || total > 300;
+  };
+  form.addEventListener("change", event => { if (event.target !== picker) updateSave(); });
+  picker.addEventListener("change", async () => {
+    rows = [];
+    save.disabled = true;
+    preview.textContent = "";
+    count.textContent = "";
+    const file = picker.files[0];
+    if (!file) return;
+    try {
+      O.requireCondition(file.size <= 12_000_000, "Export a smaller date range. The file limit is 12 MB.");
+      const xml = await file.text();
+      if (!picker.isConnected || picker.files[0] !== file) return;
+      const report = parseAttendanceReport(xml, O);
+      rows = reviewPunches(report.punches, U.state.people, U.state.shifts, O);
+      const held = rows.filter(row => !row.entry).length;
+      preview.innerHTML = rows.length ?
+        '<p><strong>'+H(report.format)+'</strong> · '+held+' held or already recorded. A maximum of 300 confirmed shifts can be saved per report.</p>' +
+        table(["Clock ID","Employee","Company","Date","In","Out","Lunch","Net","Review"], rows.map((row,i) => {
+          const values = [row.id,row.person?.name,row.person?.company,row.date,row.start,row.end];
+          return "<tr>"+values.map(value=>"<td>"+H(value||"—")+"</td>").join("")+
+            '<td>'+(row.entry ? '<label><input type="checkbox" name="lunch-'+i+'" value="yes"> 30 min</label>' : "—")+'</td>'+
+            '<td data-biotouch-net="'+i+'">—</td>'+
+            '<td>'+((row.overnight || row.inferred) && row.entry ?
+              '<label><input type="checkbox" name="confirm-'+i+'" value="yes"> '+(row.overnight ? "Confirm next-day out" : "Confirm inferred IN and OUT")+'</label>' : H(row.issue||"Ready"))+'</td></tr>';
+        }).join(""),{name:"BioTouch shift review",className:"detail-table"}) : '<p>No punches found in this report.</p>';
+      updateSave();
+    } catch (error) { preview.textContent = error.message; }
+  });
+};
 </script>
 </body>
 </html>
